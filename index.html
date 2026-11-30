@@ -644,7 +644,7 @@ tr.prrow{cursor:pointer}
       <div class="card"><h3>Hora de la primera gestión del día</h3><div class="chart-box" style="height:240px"><canvas id="chPfHr"></canvas></div></div>
       <div class="card"><h3>Mezcla de casos gestionados</h3><div id="pfMix"></div></div>
     </div>
-    <div class="card" style="margin-top:14px"><h3>Casos más antiguos de su cartera</h3><div class="table-scroll" style="max-height:300px"><table id="pfOld"></table></div></div>
+    <div class="card" hidden style="margin-top:14px"><h3>Casos más antiguos de su cartera</h3><div class="table-scroll" style="max-height:300px"><table id="pfOld"></table></div></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -1531,10 +1531,9 @@ function pubDetRender(){
       (o.sg?'<td>'+esc((SEG_EST[o.sg.est]||[o.sg.est])[0])+'</td><td class="mono">'+segTp(o.sg.t1,o.sg.k1)+'</td><td class="mono">'+segTp(o.sg.t2,o.sg.k2)+'</td><td class="mono">'+(o.sg.sms?o.sg.sms+(o.sg.ts?' · '+fmtTs(o.sg.ts):''):'—')+'</td><td class="mono">'+(o.sg.tr?fmtTs(o.sg.tr):'—')+'</td><td class="mono">'+(o.sg.td?fmtTs(o.sg.td):'—')+'</td><td>'+o.gt+'</td><td>'+(o.sg.al.length?esc(o.sg.al.join(' | ')):'—')+'</td>':na+na+na+na+na+na+na+na)+'</tr>').join('')+'</tbody>';
   $('pdMore').hidden=true;
 }
-if($('pdTbl')){
-  $('pdSearch').addEventListener('input',e=>{pdQ=e.target.value;pubDetRender()});
-  $('pdMode').addEventListener('click',e=>{const b=e.target.closest('.seg-btn');if(!b)return;pdMode=b.dataset.m;document.querySelectorAll('#pdMode .seg-btn').forEach(x=>x.classList.toggle('active',x===b));pubDetRender()});
-}
+/* Delegado en document: la tabla pública se agrega al HTML después de este script, así que sus controles aún no existen aquí */
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='pdSearch'){pdQ=e.target.value;pubDetRender()}});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pdMode .seg-btn');if(!b)return;pdMode=b.dataset.m;document.querySelectorAll('#pdMode .seg-btn').forEach(x=>x.classList.toggle('active',x===b));pubDetRender()});
 /* Versión pública: la vista Admin (con PIN, en el HTML público) muestra Productividad completa como en el artefacto */
 window.__setAdmin=function(on){
   window.__PUB=!on;pr.fa=null;pr.ag=null;$('prAg').value='';
