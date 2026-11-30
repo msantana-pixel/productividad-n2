@@ -1,5 +1,6 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>body{margin:0}[hidden]{display:none!important}</style><style>
 /* Version publica: solo Productividad */
+#prOGF,#prORF{display:none!important}
 #tabs,#btnRefresh,#btnExport,#banner,#tab-gen,#tab-wfm,#tab-live{display:none!important}
 /* Solo agente y rango de fechas; sin informacion general: unicamente la ficha del agente elegido, dentro de la pagina */
 body:not(.pub-admin) #tab-prod .filterbar .field:not(#prAgF):not(#prGrF):not(:nth-child(-n+3)){display:none!important}
@@ -539,8 +540,8 @@ tr.prrow{cursor:pointer}
       <div class="field" id="prGrF"><label for="prGr">Ver por</label><select id="prGr"><option value="auto">Automático</option><option value="hour">Hora</option><option value="day">Día</option><option value="week">Semana</option></select></div>
       <div class="field" id="prAgF"><label for="prAg">Agente</label><select id="prAg"><option value="">Todos los agentes</option></select></div>
       <div class="field"><label for="prAht">AHT objetivo (min)</label><input type="number" id="prAht" min="1" step="1" value="8" title="Sale del objetivo individual de 45 casos por día: unas 6,1 horas productivas por día de un asesor de Addi (42 h × 85 % × 85 % ÷ 5 días) × 60 ÷ 45 ≈ 8 min."></div>
-      <div class="field"><label for="prOG">Objetivo gestionados/día</label><input type="number" id="prOG" min="1" step="1" value="45"></div>
-      <div class="field"><label for="prOR">Objetivo resueltos/día</label><input type="number" id="prOR" min="1" step="1" value="15"></div>
+      <div class="field" id="prOGF"><label for="prOG">Objetivo gestionados/día</label><input type="number" id="prOG" min="1" step="1" value="45"></div>
+      <div class="field" id="prORF"><label for="prOR">Objetivo resueltos/día</label><input type="number" id="prOR" min="1" step="1" value="15"></div>
       <div class="field"><label for="prEf">Meta efectividad % (opcional)</label><input type="number" id="prEf" min="1" max="300" step="1" placeholder="resueltos ÷ gestionados"></div>
       <div class="field"><label for="prMin">Mín. casos gestionados</label><input type="number" id="prMin" min="0" step="1" value="10"></div>
     </div>
@@ -1325,6 +1326,8 @@ $('hcView').addEventListener('click',e=>{const b=e.target.closest('.seg-btn');if
 $('hcBk').addEventListener('change',()=>wfRender());
 
 /* ===== Productividad por agente ===== */
+/* Versión pública (__PUBSITE): objetivo por día activo según el equipo: Addi 60 gestionados / 20 resueltos; Emtelco 50 / 18 */
+const TGT=window.__PUBSITE?{Addi:[60,20],Emtelco:[50,18]}:null;
 const pr={team:'all',lead:'',ag:null,sk:'gest',asc:false};
 let prCtx=null,pfCur=null;
 $('prPreset').innerHTML=$('fPreset').innerHTML;$('prPreset').value='l28';
@@ -1368,10 +1371,10 @@ function prRender(){
     let ha=0;o.h.forEach((sv,hh)=>{if(Math.floor(hh/24)<todayIdx)ha++});
     const pp=presAgg(D.agentIds&&D.agentIds[o.a],R.f,R.t);
     const hp=pp?Math.min(ha*3600,pp.onq):0;
-    const dias=o.d.size,team=compOf[o.a]==='addi'?'Addi':'Emtelco';
+    const dias=o.d.size,team=compOf[o.a]==='addi'?'Addi':'Emtelco',og1=TGT?TGT[team][0]:OG,or1=TGT?TGT[team][1]:OR;
     rows.push({a:o.a,name:D.agents[o.a],team:team,dias:dias,hrs:he/3600,gest:gest,res:o.res,ef:gest?o.res/gest*100:null,aht:o.ed.length?pct(o.ed,0.5)/60:null,ahtP:o.ed.length?o.ed.reduce((x,y)=>x+y,0)/o.ed.length/60:null,nEp:o.ed.length,
       onq:pp?pp.onq/3600:null,occ:(pp&&pp.onq>0)?hp/pp.onq*100:null,adh:(pp&&pp.adhN)?pp.adhSum/pp.adhN:null,abs:(pp&&pp.sched)?pp.absent/pp.sched*100:null,_p:pp,_hp:hp,
-      objG:dias?dsum/dias/OG*100:null,objR:dias?o.res/dias/OR*100:null,meta:o.res?o.inMeta/o.res*100:null,cart:o.cart,venc:o.venc,
+      objG:dias?dsum/dias/og1*100:null,objR:dias?o.res/dias/or1*100:null,_og:og1,_or:or1,meta:o.res?o.inMeta/o.res*100:null,cart:o.cart,venc:o.venc,
       p80g:o.dg.length?pct(o.dg,0.8):null,p80r:o.dr.length?pct(o.dr,0.8):null,
       _dsum:dsum,_sec:he,_in:o.inMeta,_g:o.g,_ed:o.ed,_dg:o.dg,_dr:o.dr});
   });
@@ -1383,7 +1386,7 @@ function prRender(){
   G.ef=G.gest?G.res/G.gest*100:null;const allEd=[];rows.forEach(r=>{r._ed.forEach(v=>allEd.push(v))});G.aht=allEd.length?pct(allEd,0.5)/60:null;G.ahtP=allEd.length?allEd.reduce((x,y)=>x+y,0)/allEd.length/60:null;
   const allDG=[],allDR=[];rows.forEach(r=>{r._dg.forEach(v=>allDG.push(v));r._dr.forEach(v=>allDR.push(v))});
   G.p80g=allDG.length?pct(allDG,0.8):null;G.p80r=allDR.length?pct(allDR,0.8):null;
-  G.objG=G.dias?sum('_dsum')/(OG*G.dias)*100:null;G.objR=G.dias?G.res/(OR*G.dias)*100:null;G.meta=G.res?sum('_in')/G.res*100:null;
+  const tgD=rows.reduce((a,r)=>a+r._og*r.dias,0),trD=rows.reduce((a,r)=>a+r._or*r.dias,0);G.objG=G.dias?sum('_dsum')/tgD*100:null;G.objR=G.dias?G.res/trD*100:null;G.meta=G.res?sum('_in')/G.res*100:null;
   const KEYS=['dias','hrs','onq','occ','gest','res','ef','aht','ahtP','objG','objR','meta','p80g','p80r','cart','venc'];
   const med=sel=>{const o={};KEYS.concat(['abs','adh']).forEach(k=>{o[k]=prMed(rows.filter(sel).map(r=>r[k]))});return o};
   const mAll=med(()=>true),mA=med(r=>r.team==='Addi'),mE=med(r=>r.team==='Emtelco');
@@ -1438,13 +1441,13 @@ function prRender(){
     kp('Agentes con gestión',nf.format(rows.length),hidden?nf.format(hidden)+' ocultos por tener menos de '+minG+' casos':'Con el mínimo de casos','c-blue')+
     kp('AHT del grupo (min)',G.aht==null?'—':f1(G.aht),'Mediana, de la asignación al cambio de estado · objetivo '+aht0+' min · promedio '+(G.ahtP==null?'—':f1(G.ahtP)),G.aht==null?'':(G.aht<=aht0?'c-success':'c-critical'))+
     kp('Efectividad del grupo',G.ef==null?'—':f1(G.ef)+' %','Meta '+f1(efM)+' % ('+OR+' resueltos de '+OG+' por día)',(efM>0&&G.ef!=null)?(G.ef>=efM?'c-success':'c-critical'):'')+
-    kp('Cumplimiento gestionados',G.objG==null?'—':Math.round(G.objG)+' %','Objetivo: '+OG+' casos gestionados por día activo',G.objG==null?'':(G.objG>=100?'c-success':'c-orange'))+
-    kp('Cumplimiento resueltos',G.objR==null?'—':Math.round(G.objR)+' %','Objetivo: '+OR+' casos resueltos por día activo',G.objR==null?'':(G.objR>=100?'c-success':'c-orange'))+
+    kp('Cumplimiento gestionados',G.objG==null?'—':Math.round(G.objG)+' %','Objetivo: '+(TGT?'Addi '+TGT.Addi[0]+' · Emtelco '+TGT.Emtelco[0]:OG)+' casos gestionados por día activo',G.objG==null?'':(G.objG>=100?'c-success':'c-orange'))+
+    kp('Cumplimiento resueltos',G.objR==null?'—':Math.round(G.objR)+' %','Objetivo: '+(TGT?'Addi '+TGT.Addi[1]+' · Emtelco '+TGT.Emtelco[1]:OR)+' casos resueltos por día activo',G.objR==null?'':(G.objR>=100?'c-success':'c-orange'))+
     kp('% dentro de meta P80',G.meta==null?'—':Math.round(G.meta)+' %','Resueltos en 15 días hábiles (30 Garantía/Dev.)','')+
     kp('Ocupación del grupo',G.occ==null?'—':Math.round(G.occ)+' %',G.occ==null?'Sin datos de presencia':'Horas con actividad ÷ horas en cola · objetivo '+Math.round(P.occ*100)+' %',G.occ==null?'':(G.occ>=P.occ*100?'c-success':'c-orange'))+
     kp('Adherencia del grupo',G.adh==null?'—':f1(G.adh)+' %',G.adh==null?'Sin datos de adherencia':'Promedio de los días con turno · meta 90 %',G.adh==null?'':(G.adh>=90?'c-success':'c-critical'))+
     kp('Ausentismo',G.abs==null?'—':f1(G.abs)+' %',G.abs==null?'Sin datos de adherencia':'Días con turno sin conexión · máximo 5 %',G.abs==null?'':(G.abs<=5?'c-success':'c-critical'));
-  $('prSub').textContent='Período '+R.f.split('-').reverse().join('/')+' al '+R.t.split('-').reverse().join('/')+'. Sin "Otros Addi". Objetivo por agente: '+OG+' gestionados y '+OR+' resueltos por día activo (meta de efectividad '+f1(efM)+' %). Haz clic en un encabezado para ordenar. Verde = mejor que el objetivo, rojo = peor; el azul compara contra el máximo de la columna. Resueltos se asigna al último agente que trabajó el caso antes de cerrarlo. La última fila (Total) suma toda la operación del equipo elegido, con casos distintos, e incluye a Otros Addi y a los agentes bajo el mínimo: coincide con Estado general para el mismo período y equipo.'+(subMap?'':' Las subcategorías aún no cargan: la meta de 15 días se aplica a todos los casos.');
+  $('prSub').textContent='Período '+R.f.split('-').reverse().join('/')+' al '+R.t.split('-').reverse().join('/')+'. Sin "Otros Addi". Objetivo por agente: '+(TGT?'Addi '+TGT.Addi[0]+' gestionados y '+TGT.Addi[1]+' resueltos, Emtelco '+TGT.Emtelco[0]+' y '+TGT.Emtelco[1]:OG+' gestionados y '+OR+' resueltos')+' por día activo (meta de efectividad '+f1(efM)+' %). Haz clic en un encabezado para ordenar. Verde = mejor que el objetivo, rojo = peor; el azul compara contra el máximo de la columna. Resueltos se asigna al último agente que trabajó el caso antes de cerrarlo. La última fila (Total) suma toda la operación del equipo elegido, con casos distintos, e incluye a Otros Addi y a los agentes bajo el mínimo: coincide con Estado general para el mismo período y equipo.'+(subMap?'':' Las subcategorías aún no cargan: la meta de 15 días se aplica a todos los casos.');
   prCtx={rows:rows,R:R,P:P,aht0:aht0,efM:efM,OG:OG,OR:OR,mA:mA,mE:mE,mAll:mAll,G:G,sG:sG,tm:tm};
   if(window.__PUB)setTimeout(prFichaSync,0);else setTimeout(pubDetRender,0);
   smRender();
@@ -1561,7 +1564,7 @@ function smRender(){
   const det=rows.map(r=>{
     const aR=(r.ef!=null&&r.ef<Y)?Math.max(0,r.gest*Y/100-r.res):0;
     const fH=(r.aht!=null&&r.aht>X)?Math.max(0,(r.aht-X)*r.nEp/60):0;
-    const aG=(r.objG!=null&&r.objG<Z)?Math.max(0,C.OG*Z/100*r.dias-r._dsum):0;
+    const aG=(r.objG!=null&&r.objG<Z)?Math.max(0,(r._og||C.OG)*Z/100*r.dias-r._dsum):0;
     if(aR>0)nE++;if(fH>0)nA++;if(aG>0)nO++;
     addRes+=aR;free+=fH;addG+=aG;
     return{r:r,aR:aR,fH:fH,aG:aG};
