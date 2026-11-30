@@ -6,7 +6,8 @@ body:not(.pub-admin) #tab-prod .filterbar .field:not(#prAgF):not(#prGrF):not(:nt
 body:not(.pub-admin) #prAgF{order:-2}body:not(.pub-admin) #prGrF{order:-1}
 #tab-prod:not([hidden]){display:flex;flex-direction:column}
 .pub-det{order:99}
-#pdWrap{max-width:1320px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 56px}
+#pdWrap{max-width:none;margin:0;padding:0 max(16px,env(safe-area-inset-left,0px)) 56px}
+#pdWrap .table-scroll{max-height:72vh!important}
 #tab-prod .pub-note{order:0}
 body:not(.pub-admin) #tab-prod .filterbar{order:1}
 body:not(.pub-admin) #tab-prod .pub-hint{order:2}
@@ -1494,32 +1495,32 @@ function prFichaSync(){
 $('prGr').addEventListener('change',()=>{if(window.__PUB)prFichaSync();else if(!$('prFicha').hidden&&pfCur)openFicha(pfCur.r.a)});
 $('prAg').addEventListener('change',e=>{const v=e.target.value===''?null:Number(e.target.value);if(window.__PUB){pr.fa=v;prFichaSync()}else{pr.ag=v;prRender()}});
 /* Versión pública: detalle por caso del agente elegido (en Admin, total según los filtros). No lleva cédula, suborden ni datos de aliados. */
-var pdQ='',pdLimit=100;
+var pdQ='',pdLimit=1e9;
 function pubDetRender(){
   const T=$('pdTbl');if(!T||!prCtx)return;
   const admin=!window.__PUB,card=$('pdCard'),ti=$('pdTitle');
   if(!admin&&pr.fa==null){card.hidden=true;ti.hidden=true;return}
   card.hidden=false;ti.hidden=false;
-  const R=prCtx.R,tm=pr.team;
-  const ok=a=>admin?(a>=0&&(tm==='all'||compOf[a]===tm)&&(pr.lead===''||leadOf[a]===pr.lead)&&(pr.ag==null||a===pr.ag)):a===pr.fa;
-  let rows=[];
+  const P=prCtx.P,tm=pr.team;
+  /* Backlog = casos sin fecha de resolución (igual que la tarjeta Casos en Backlog); en Admin sin filtros también los sin asignar */
+  const ok=c=>admin?(c.a>=0?((tm==='all'||compOf[c.a]===tm)&&(pr.lead===''||leadOf[c.a]===pr.lead)&&(pr.ag==null||c.a===pr.ag)):(tm==='all'&&pr.lead===''&&pr.ag==null)):c.a===pr.fa;
+  let rows=[],venc=0;
   cases.forEach((c,i)=>{
-    let last=0;const by=new Set();
-    c.t.forEach(x=>{const ts=x[0]*3600+OFF;if(ts<R.s||ts>=R.e||!ok(x[1]))return;if(ts>last)last=ts;by.add(D.agents[x[1]])});
-    if(!last)return;
-    const r=recOf(i);
-    rows.push({gl:last,gb:Array.from(by).sort((a,b)=>a.localeCompare(b,'es')).join(', '),k:c.k,ag:c.a>=0?D.agents[c.a]:'Sin asignar',eq:c.a>=0?(compOf[c.a]==='addi'?'Addi':'Emtelco'):'—',ld:c.a>=0?leadOf[c.a]:'—',st:ST[c.s],cr:c.c,cl:c.r,sub:r?(r.sub||'Sin subcategoría'):''});
+    if(c.r||!ok(c))return;
+    let last=0;c.t.forEach(x=>{const ts=x[0]*3600+OFF;if(ts>last)last=ts});
+    const r=recOf(i),gd=isGD(i),age=ageOfCase(c),v=age>(gd?P.tG:P.tR);if(v)venc++;
+    rows.push({k:c.k,age:age,venc:v,st:ST[c.s],ag:c.a>=0?D.agents[c.a]:'Sin asignar',eq:c.a>=0?(compOf[c.a]==='addi'?'Addi':'Emtelco'):'—',ld:c.a>=0?leadOf[c.a]:'—',cr:c.c,gl:last,sub:r?(r.sub||'Sin subcategoría'):''});
   });
   const q=pdQ.trim().toLowerCase();
-  if(q)rows=rows.filter(o=>(o.k+' '+o.gb+' '+o.ag+' '+o.st+' '+o.sub+' '+o.ld).toLowerCase().indexOf(q)>=0);
-  rows.sort((a,b)=>b.gl-a.gl);
-  const shown=rows.slice(0,pdLimit),sc=!!subMap;
-  $('pdSub').textContent=(admin?'Casos gestionados por los agentes del filtro (sin filtro, todos)':'Casos que gestionaste')+' del '+pfFd(R.f)+' al '+pfFd(R.t)+', del gestionado más recientemente al más antiguo.';
-  $('pdCount').textContent=nf.format(rows.length)+' casos'+(rows.length>shown.length?' · mostrando '+nf.format(shown.length):'');
-  T.innerHTML=!shown.length?'<tbody><tr><td class="empty" style="text-align:center">Sin casos para este rango o búsqueda.</td></tr></tbody>':
-    '<thead><tr><th>Caso</th><th>Última gestión</th><th>Gestionado por</th><th>Agente actual</th><th>Equipo</th><th>Líder</th><th>Estado</th><th>Ingreso</th><th>Cierre</th>'+(sc?'<th>Subcategoría</th>':'')+'</tr></thead><tbody>'+
-    shown.map(o=>'<tr><td class="mono">'+esc(o.k)+'</td><td class="mono">'+fmtHr(o.gl)+'</td><td>'+esc(o.gb)+'</td><td>'+esc(o.ag)+'</td><td>'+esc(o.eq)+'</td><td>'+esc(o.ld)+'</td><td>'+esc(o.st)+'</td><td class="mono">'+fmtTs(o.cr)+'</td><td class="mono">'+(o.cl?fmtTs(o.cl):'—')+'</td>'+(sc?'<td>'+esc(o.sub)+'</td>':'')+'</tr>').join('')+'</tbody>';
-  $('pdMore').hidden=rows.length<=shown.length;
+  if(q)rows=rows.filter(o=>(o.k+' '+o.ag+' '+o.st+' '+o.sub+' '+o.ld+' '+o.eq).toLowerCase().indexOf(q)>=0);
+  rows.sort((a,b)=>b.age-a.age||a.cr-b.cr);
+  const sc=!!subMap;
+  $('pdSub').textContent=(admin?'Todos los casos sin resolver hoy de los agentes del filtro (sin filtro, todos, incluidos los sin asignar)':'Todos tus casos sin resolver hoy')+'. No depende del rango de fechas. Del más antiguo al más reciente. Días hábiles = lunes a viernes sin festivos de Colombia. Vencido: más de '+P.tR+' días hábiles ('+P.tG+' en Garantía/Dev.).';
+  $('pdCount').textContent=nf.format(rows.length)+' casos en backlog'+(q?'':' · '+nf.format(venc)+' vencidos');
+  T.innerHTML=!rows.length?'<tbody><tr><td class="empty" style="text-align:center">'+(q?'Sin casos para esta búsqueda.':'No hay casos en backlog.')+'</td></tr></tbody>':
+    '<thead><tr><th>Caso</th><th>Días hábiles</th><th>Estado</th><th>Agente actual</th><th>Equipo</th><th>Líder</th><th>Ingreso</th><th>Última gestión</th><th>Meta</th>'+(sc?'<th>Subcategoría</th>':'')+'</tr></thead><tbody>'+
+    rows.map(o=>'<tr><td class="mono">'+esc(o.k)+'</td><td class="mono">'+o.age+'</td><td>'+esc(o.st)+'</td><td>'+esc(o.ag)+'</td><td>'+esc(o.eq)+'</td><td>'+esc(o.ld)+'</td><td class="mono">'+fmtTs(o.cr)+'</td><td class="mono">'+(o.gl?fmtHr(o.gl):'—')+'</td><td>'+(o.venc?'<span style="color:var(--critical);font-weight:700">Vencido</span>':'En plazo')+'</td>'+(sc?'<td>'+esc(o.sub)+'</td>':'')+'</tr>').join('')+'</tbody>';
+  $('pdMore').hidden=true;
 }
 if($('pdTbl')){
   $('pdSearch').addEventListener('input',e=>{pdQ=e.target.value;pdLimit=100;pubDetRender()});
