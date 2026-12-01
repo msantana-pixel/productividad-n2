@@ -7,14 +7,14 @@ body:not(.pub-admin) #tab-prod .filterbar .field:not(#prAgF):not(#prGrF):not(:nt
 body:not(.pub-admin) #prAgF{order:-2}body:not(.pub-admin) #prGrF{order:-1}
 #tab-prod:not([hidden]){display:flex;flex-direction:column}
 .pub-det{order:99}
-#pdWrap{max-width:none;margin:0;padding:0 max(16px,env(safe-area-inset-left,0px)) 56px}
+#pdWrap{max-width:1320px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 56px}
 #pdWrap .table-scroll{max-height:72vh!important}
 #tab-prod .pub-note{order:0}
 body:not(.pub-admin) #tab-prod .filterbar{order:1}
 body:not(.pub-admin) #tab-prod .pub-hint{order:2}
 body:not(.pub-admin) #tab-prod>*:not(.filterbar):not(.pub-note):not(.pub-hint):not(.pub-det){display:none!important}
 .pub-hint{padding:34px 18px;text-align:center;color:var(--text-3);font-size:15px}
-body:not(.pub-admin) #prFicha{position:static!important;background:none!important;padding:0!important;overflow:visible!important;inset:auto!important}
+body:not(.pub-admin) #prFicha{position:static!important;background:none!important;padding:0 max(16px,env(safe-area-inset-left,0px))!important;max-width:1320px!important;margin:0 auto!important;overflow:visible!important;inset:auto!important}
 body:not(.pub-admin) #prFicha .pr-modal-box{max-width:none!important;border:0!important;box-shadow:none!important;background:none!important;padding:0!important;margin:0!important}
 body:not(.pub-admin) #pfClose{display:none!important}
 #pinModal{position:fixed;inset:0;z-index:200;background:rgba(10,16,32,.55);display:flex;align-items:center;justify-content:center;padding:16px}
