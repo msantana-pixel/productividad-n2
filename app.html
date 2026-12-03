@@ -364,7 +364,7 @@ tr.prrow{cursor:pointer}
   <h2 class="section-title" id="t-graficas">Volumen</h2>
   <div class="grid-2">
     <div class="card"><h3 id="g1t">Casos ingresados</h3><p class="card-sub">Casos creados en la cola, por periodo.</p><div class="chart-box"><canvas id="ch1"></canvas></div></div>
-    <div class="card"><h3 id="g2t">Casos gestionados</h3><p class="card-sub">Casos que un agente trabajó (abrió, retuvo, cambió de estado o cerró), sin importar cuándo se crearon. Una barra por periodo, apilada por equipo. Al pasar el cursor se ve el total sin repetir casos.</p><div class="chart-box"><canvas id="ch2"></canvas></div></div>
+    <div class="card"><h3 id="g2t">Casos gestionados</h3><p class="card-sub">Casos que un agente actualizó (cambió de estado, cerró o registró el wrap-up), sin importar cuándo se crearon. Tenerlos en la bandeja o abrirlos no cuenta. Una barra por periodo, apilada por equipo. Al pasar el cursor se ve el total sin repetir casos.</p><div class="chart-box"><canvas id="ch2"></canvas></div></div>
   </div>
 
   <h2 class="section-title" id="t-estado">Ingresados y gestionados por estado</h2>
@@ -405,7 +405,7 @@ tr.prrow{cursor:pointer}
     <details><summary>Cómo se calcula</summary><ul>
       <li><b>Recibidos:</b> casos de la cola creados dentro del rango.</li>
       <li><b>Resueltos:</b> casos cuyo cierre (estado Resuelto) ocurrió dentro del rango.</li>
-      <li><b>Gestionados:</b> casos distintos que un agente trabajó dentro del rango: los abrió, los retuvo, los cerró después de abrirlos, cambió su estado o registró el wrap-up. También cuenta el cambio de estado que la herramienta de casos hace sobre un caso asignado al agente (por ejemplo, un cierre o un seguimiento a aliado registrado desde la herramienta), salvo el regreso a "Asignado a N2". No cuentan los cambios de prioridad, las asignaciones y reasignaciones, ni los cierres hechos por supervisión sin abrir el caso.</li>
+      <li><b>Gestionados:</b> casos distintos que un agente actualizó dentro del rango: cambió su estado, lo cerró o registró el wrap-up. Abrir o retener el caso en la bandeja no cuenta como gestión, ni la aceptación automática al asignarlo. También cuenta el cambio de estado que la herramienta de casos hace sobre un caso asignado al agente (por ejemplo, un cierre o un seguimiento a aliado registrado desde la herramienta), salvo el regreso a "Asignado a N2". No cuentan los cambios de prioridad ni las asignaciones y reasignaciones.</li>
       <li><b>Sin asignar por fecha de creación:</b> cuenta, por día (u hora, semana o mes según Agrupar por), los casos creados en el rango que hoy siguen sin agente y sin resolver. El total coincide con la tarjeta Sin asignar.</li>
       <li><b>Sin asignar:</b> casos ingresados en el rango que hoy siguen sin resolver y sin agente.</li>
       <li><b>Efectividad:</b> resueltos ÷ gestionados × 100. Puede pasar de 100 % si se resuelven casos que solo tuvieron gestión antes del rango.</li>
@@ -538,7 +538,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 03/12 11:40 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 03/12 11:33 (copia guardada del 2026-12-03). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 03/12 11:43 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 03/12 11:33 (copia guardada del 2026-12-03). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
