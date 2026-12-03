@@ -69,9 +69,32 @@ async function loadData(ring){
   var B=meta.b;if(B){B.cases=bc;B.seg=seg}
   return {D:D,B:B};
 }
+/* Index: ix.bin lleva un bloque por analista de Addi cifrado con su propia clave; cada quien solo abre el suyo, Admin abre todos */
+async function loadIx(ring){
+  if(!K.ix)return null;
+  var res=await fetch('ix.bin',{cache:'no-cache'});if(!res.ok)return null;
+  var buf=new Uint8Array(await res.arrayBuffer()),dv=new DataView(buf.buffer),p=0,X={adh:{},nov:{}},n=0;
+  var keys=ring.iks||(ring.ik?(function(){return null})():null),cache={};
+  while(p<buf.length){
+    var id=String.fromCharCode.apply(null,buf.subarray(p,p+10));p+=10;
+    var len=dv.getUint32(p+1);var body=buf.subarray(p+5,p+5+len);p+=5+len;
+    var ik=ring.iks?ring.iks[id]:(ring.ik&&id===(window.__IXID||''))?ring.ik:null;
+    if(!ik)continue;
+    try{
+      var k=await crypto.subtle.importKey('raw',hex(ik),'AES-GCM',false,['decrypt']);
+      var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:body.slice(0,12)},k,body.slice(12));
+      var o=JSON.parse(await gunzip(new Uint8Array(pt)));
+      X.adh[o.s]=o.adh;X.nov[o.s]=o.nov;n++;
+    }catch(e){}
+  }
+  return n?X:null;
+}
 async function start(ring,entry,isAdmin){
   st('Descargando y descifrando datos…');
+  window.__IXID=entry.id||'';
+  var ixp=loadIx(ring).catch(function(){return null});
   var r=await Promise.all([loadData(ring),fetch('app.html',{cache:'no-cache'}).then(function(x){if(!x.ok)throw new Error('No se pudo cargar la página ('+x.status+')');return x.text()})]);
+  var ixd=await ixp;if(ixd)window.__IXDATA=ixd;
   window.__DATA=r[0].D;window.__BAKED=r[0].B;
   window.__ACCESS={mode:isAdmin?'admin':'agent',name:entry.n,id:entry.id};
   document.open();document.write(r[1]);document.close();
