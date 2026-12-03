@@ -536,7 +536,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 03/12 10:02 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 03/12 09:33 (copia guardada del 2026-12-03). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 03/12 10:08 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 03/12 10:09 (copia guardada del 2026-12-03). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3305,7 +3305,7 @@ function ixNvRender(){
 }
 async function ixInit(){
   if(IX.state!=='idle')return;
-  if(window.__PUB&&window.__IXDATA){ixLoadPub();IX.state='ok';ixRender();return}
+  if(window.__IXDATA){ixLoadPub();IX.state='ok';ixRender();return}
   IX.state='loading';ixStatus();
   for(let i=0;i<30&&!(window.claude&&window.claude.use);i++)await new Promise(r=>setTimeout(r,100));
   let db=null;try{db=window.claude&&claude.use?await claude.use('db'):null}catch(e){}
