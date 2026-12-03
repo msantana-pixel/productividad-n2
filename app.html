@@ -538,7 +538,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 03/12 10:37 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 03/12 10:34 (copia guardada del 2026-12-03). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 03/12 10:47 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 03/12 10:34 (copia guardada del 2026-12-03). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3529,7 +3529,7 @@ function pubIxRender(){
   el.innerHTML='<div class="card" style="margin-bottom:14px">'+head+
     '<div class="kpi-grid">'+
       kc('Index',ixFp(r.idx),qc,'Tu cuartil: '+ixBadge(r.q),'Q1 desde '+P.c[2]+' % · Q2 desde '+P.c[1]+' % · Q3 desde '+P.c[0]+' %')+
-      kc('Productividad · '+P.w[0]+' %',ixFp(r.prod),'','Gestionados '+ixFn(r.gd)+' al día ('+ixFp(r.gp)+' de la meta de '+P.G+') · Resueltos '+ixFn(r.rd)+' al día ('+ixFp(r.rp)+' de '+P.Rm+')',pt(0))+
+      kc('Productividad · '+P.w[0]+' %',ixFp(r.prod),'','Gestionados '+ixFn(r.gd)+' al día · Resueltos '+ixFn(r.rd)+' al día ('+ixFp(r.rp)+' de la meta de '+P.Rm+')',pt(0))+
       kc('Adherencia · '+P.w[1]+' %',r.adh==null?'—':ixFn(r.adh,2)+' %','','Cumplimiento '+ixFp(r.ca)+' de la meta de '+P.A+' % · '+r.nAdh+' día'+(r.nAdh===1?'':'s')+' con dato',pt(1))+
       kc('Resolution time · '+P.w[2]+' %',r.p80==null?'—':ixFn(r.p80)+' días','','P80 en días hábiles · cumplimiento '+ixFp(r.ct)+' de la meta de '+P.T+' · '+r.res+' caso'+(r.res===1?'':'s')+' resuelto'+(r.res===1?'':'s'),pt(2))+
     '</div>'+
