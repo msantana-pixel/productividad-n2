@@ -5,7 +5,7 @@
 body:not(.pub-admin) #tab-idx,#ixCardAdh,#ixCardNov,#ixUp,#ixTpl{display:none!important}
 body.pub-ix #prFicha,body.pub-ix #pdWrap,body.pub-ix #pubHint{display:none!important}
 body:not(.pub-ix) #pubIx{display:none!important}
-#pubTabs{margin:0 max(16px,env(safe-area-inset-left,0px)) 14px;width:max-content}
+#pubTabs{margin:14px max(16px,env(safe-area-inset-left,0px)) 14px;width:max-content;position:sticky;top:8px;z-index:20;background:var(--surface-2,#eef1f6)}
 #pubIx{max-width:1320px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px))}
 /* Solo agente y rango de fechas; sin informacion general: unicamente la ficha del agente elegido, dentro de la pagina */
 body:not(.pub-admin) #tab-prod .filterbar .field:not(#prAgF):not(#prGrF):not(:nth-child(-n+3)){display:none!important}
@@ -538,7 +538,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 03/12 10:33 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 03/12 10:34 (copia guardada del 2026-12-03). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 03/12 10:37 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 03/12 10:34 (copia guardada del 2026-12-03). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3497,13 +3497,30 @@ function ixLoadPub(){
 }
 /* Tarjeta "Mi Index" de la ficha del analista (solo Addi, solo si hay datos del Index) */
 IX.pubMode='d';
+/* Filtros de fecha propios del Index (independientes de los de Productividad) */
+IX.pf=null;
+function pubIxRange(){
+  const P0=IX.pf||(IX.pf=(function(){const r=presetRange('thisMonth');return{p:'thisMonth',f:r[0],t:r[1]}})());
+  let f=P0.f||dataFirst,t=P0.t||dataLast;if(f>t){const x=f;f=t;t=x}
+  return{s:dayStart(f),e:dayStart(t)+86400,f:f,t:t};
+}
+function pubIxBar(el){
+  if($('pubIxBody'))return;
+  const P0=(pubIxRange(),IX.pf);
+  el.innerHTML='<div class="filterbar" id="pubIxBar" style="margin-bottom:14px"><div class="field"><label for="pixPreset">Período del Index</label><select id="pixPreset">'+$('ixPreset').innerHTML+'</select></div><div class="field"><label for="pixFrom">Desde</label><input type="date" id="pixFrom"></div><div class="field"><label for="pixTo">Hasta</label><input type="date" id="pixTo"></div></div><div id="pubIxBody"></div>';
+  $('pixPreset').value=P0.p;$('pixFrom').value=P0.f;$('pixTo').value=P0.t;
+  $('pixPreset').addEventListener('change',()=>{const r=presetRange($('pixPreset').value);if(!r)return;IX.pf={p:$('pixPreset').value,f:r[0],t:r[1]};$('pixFrom').value=r[0];$('pixTo').value=r[1];pubIxRender()});
+  ['pixFrom','pixTo'].forEach(id=>$(id).addEventListener('change',()=>{IX.pf={p:'custom',f:$('pixFrom').value,t:$('pixTo').value};$('pixPreset').value='custom';pubIxRender()}));
+}
 function pubIxRender(){
-  const el=$('pubIx');if(!el)return;
-  if(!window.__PUB||!window.__PUB||!window.__IXDATA||pr.fa==null){el.innerHTML='';return}
-  const a=pr.fa;
-  if(compOf[a]!=='addi'||D.agents[a]===OTROS){el.innerHTML='';return}
+  const el0=$('pubIx');if(!el0)return;
+  if(!window.__PUB||!window.__IXDATA||pr.fa==null){el0.innerHTML='';return}
+  const a0=pr.fa;
+  if(compOf[a0]!=='addi'||D.agents[a0]===OTROS){el0.innerHTML='';return}
+  pubIxBar(el0);const el=$('pubIxBody');
+  const a=a0;
   if(!IX.pubLoaded)ixLoadPub();
-  const R=prRange(),P=ixP(),B=ixBase(R,a),r=ixCalc(B,a,ixDayIdx(R.f),ixDayIdx(R.t),P);
+  const R=pubIxRange(),P=ixP(),B=ixBase(R,a),r=ixCalc(B,a,ixDayIdx(R.f),ixDayIdx(R.t),P);
   const head='<h3>Mi Index</h3><p class="card-sub">Del '+ixFd(R.f)+' al '+ixFd(R.t)+' · Productividad '+P.w[0]+' % + Adherencia '+P.w[1]+' % + Resolution time '+P.w[2]+' %. Cada indicador cuenta hasta '+P.cap+' %.</p>';
   if(!r||r.idx==null){el.innerHTML='<div class="card" style="margin-bottom:14px">'+head+'<div class="empty">Todavía no hay gestiones tuyas en este período para calcular el Index.</div></div>';return}
   const kc=(l,v,c,s,x)=>'<div class="kpi-card"><div class="kpi-label">'+l+'</div><div class="kpi-value '+(c||'')+'">'+v+'</div><div class="kpi-sub">'+s+'</div>'+(x?'<div class="kpi-sub"><b>'+x+'</b></div>':'')+'</div>';
@@ -3527,8 +3544,8 @@ render();
 </script>
 <div id="pdWrap"><h2 class="section-title pub-det" id="pdTitle" hidden>Detalle por caso</h2><div class="card pub-det" id="pdCard" hidden><div class="detbar"><div class="field"><label for="pdSearch">Buscar</label><input type="text" id="pdSearch" class="search" placeholder="Buscar caso (abiertos y resueltos), suborden, agente…" autocomplete="off"></div><div class="det-count" id="pdCount"></div><div class="field"><span class="lbl">Vista</span><div class="seg-toggle" id="pdMode" role="group" aria-label="Vista del detalle"><button class="seg-btn active" data-m="all" type="button">Total</button><button class="seg-btn" data-m="seg" type="button" id="pdModeSeg">Con seguimiento</button></div></div></div><p class="card-sub" id="pdSub"></p><div class="table-scroll tl" style="max-height:560px"><table id="pdTbl"></table></div><button class="btn" id="pdMore" type="button" hidden style="margin-top:12px">Mostrar más</button></div></div><script>document.querySelector("#tabs .tab[data-t=prod]").click();(function(){var p=document.getElementById("prPreset");p.value="today";p.dispatchEvent(new Event("change"));var m=document.getElementById("prMin");m.value="0";m.dispatchEvent(new Event("input"))})();</script><script>(function(){var A=window.__ACCESS||{},b=document.getElementById("pubAdminBtn");
 b.querySelector("span").textContent="Salir";b.addEventListener("click",function(){try{sessionStorage.removeItem("pn2s")}catch(x){}location.reload()});
-if(A.mode==="admin"){document.body.classList.add("pub-admin");window.__setAdmin(true);if(window.__IXDATA){var w=document.createElement("div");w.id="pubTabs";w.className="seg-toggle";w.innerHTML='<button class="seg-btn active" data-t="prod" type="button">Productividad</button><button class="seg-btn" data-t="idx" type="button">Index</button>';var hd=document.querySelector("header")||document.body;var pw=document.getElementById("pdWrap");hd.parentNode.insertBefore(w,hd.nextSibling);w.addEventListener("click",function(e){var b=e.target.closest(".seg-btn");if(!b)return;Array.prototype.forEach.call(w.children,function(x){x.classList.toggle("active",x===b)});document.querySelector("#tabs .tab[data-t="+b.dataset.t+"]").click();if(pw)pw.style.display=b.dataset.t==="idx"?"none":"";var pi=document.getElementById("pubIx");if(pi)pi.style.display=b.dataset.t==="idx"?"none":""})}window.scrollTo(0,0);return}
-if(window.__IXDATA){var w2=document.createElement("div");w2.id="pubTabs";w2.className="seg-toggle";w2.innerHTML='<button class="seg-btn active" data-t="prod" type="button">Productividad</button><button class="seg-btn" data-t="idx" type="button">Mi Index</button>';var h2=document.querySelector("header")||document.body;h2.parentNode.insertBefore(w2,h2.nextSibling);w2.addEventListener("click",function(e){var b=e.target.closest(".seg-btn");if(!b)return;Array.prototype.forEach.call(w2.children,function(x){x.classList.toggle("active",x===b)});document.body.classList.toggle("pub-ix",b.dataset.t==="idx")})}
+if(A.mode==="admin"){document.body.classList.add("pub-admin");window.__setAdmin(true);if(window.__IXDATA){var w=document.createElement("div");w.id="pubTabs";w.className="seg-toggle";w.innerHTML='<button class="seg-btn active" data-t="prod" type="button">Productividad</button><button class="seg-btn" data-t="idx" type="button">Index</button>';var hd=document.querySelector(".topbar")||document.body;var pw=document.getElementById("pdWrap");hd.parentNode.insertBefore(w,hd.nextSibling);w.addEventListener("click",function(e){var b=e.target.closest(".seg-btn");if(!b)return;Array.prototype.forEach.call(w.children,function(x){x.classList.toggle("active",x===b)});document.querySelector("#tabs .tab[data-t="+b.dataset.t+"]").click();if(pw)pw.style.display=b.dataset.t==="idx"?"none":"";var pi=document.getElementById("pubIx");if(pi)pi.style.display=b.dataset.t==="idx"?"none":""})}window.scrollTo(0,0);return}
+if(window.__IXDATA){var w2=document.createElement("div");w2.id="pubTabs";w2.className="seg-toggle";w2.innerHTML='<button class="seg-btn active" data-t="prod" type="button">Productividad</button><button class="seg-btn" data-t="idx" type="button">Mi Index</button>';var h2=document.querySelector(".topbar")||document.body;h2.parentNode.insertBefore(w2,h2.nextSibling);w2.addEventListener("click",function(e){var b=e.target.closest(".seg-btn");if(!b)return;Array.prototype.forEach.call(w2.children,function(x){x.classList.toggle("active",x===b)});document.body.classList.toggle("pub-ix",b.dataset.t==="idx")})}
 var s=document.getElementById("prAg"),n=function(x){return String(x).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim()},o=null;
 Array.prototype.forEach.call(s.options,function(x){if(x.value!==""&&n(x.textContent)===n(A.name))o=x});
 if(!o){s.innerHTML="";var h=document.getElementById("pubHint");if(h){h.textContent="Aún no hay gestiones tuyas en estos datos.";h.hidden=false}return}
