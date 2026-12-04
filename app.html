@@ -227,6 +227,13 @@ input[type=number]:focus{border-color:var(--blue)}
 .hc-chk{display:flex;align-items:center;gap:6px;font-size:12.5px;text-transform:none;letter-spacing:0;color:var(--text-2);font-weight:500;padding:8px 0}
 tr.prsum td{background:var(--surface-2);font-weight:700}
 tr.prsum:hover td{background:var(--surface-2)}
+.ixbtn{border:none;background:none;color:var(--blue);font:inherit;cursor:pointer;text-decoration:underline;padding:0}
+.ixbtn:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#ixPop{position:fixed;z-index:150;background:var(--surface);border:1px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow-md);padding:12px 14px;width:max-content;max-width:min(96vw,720px);max-height:60vh;overflow:auto;font-size:12.5px}
+#ixPop[hidden]{display:none}
+#ixPop h4{margin:0 0 8px;font:600 13px var(--font-display)}
+#ixPop th{cursor:default}
+#ixPop td.ixid{white-space:normal;word-break:break-all;min-width:150px;max-width:190px;font-size:11px}
 .pr-modal{position:fixed;inset:0;background:rgba(10,14,26,.55);z-index:100;overflow:auto;padding:24px 12px}
 .pr-modal[hidden]{display:none}
 .pr-modal-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);max-width:1120px;margin:0 auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -538,7 +545,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 04/12 08:34 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 03/12 17:05 (copia guardada del 2026-12-03). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 04/12 08:50 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 04/12 08:46 (copia guardada del 2026-12-04). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -1603,7 +1610,7 @@ function pubDetRender(){
     const r=recOf(i),gd=isGD(i),thr=gd?P.tG:P.tR,age=res?resBiz(c):ageOfCase(c);
     const sg=(segMap&&c.w)?(segMap.get(String(c.w).toLowerCase())||null):null;
     let gt='—';if(sg&&sg.tr)gt=c.t.some(t=>t[0]*3600+OFF>=sg.tr)?'Sí':'No';
-    rows.push({k:c.k,age:age,res:res,venc:age>thr,st:ST[c.s],ag:c.a>=0?D.agents[c.a]:'Sin asignar',eq:c.a>=0?(compOf[c.a]==='addi'?'Addi':'Emtelco'):'—',ld:c.a>=0?leadOf[c.a]:'—',cr:c.c,cl:c.r||0,gl:last,sid:r?r.sid:'',sub:r?(r.sub||'Sin subcategoría'):'',ally:r?(r.ally||''):'',iids:r?(r.iids||[]):[],wid:c.w||'',sg:sg,gt:gt});
+    rows.push({k:c.k,age:age,res:res,venc:age>thr,st:ST[c.s],ag:c.a>=0?D.agents[c.a]:'Sin asignar',eq:c.a>=0?(compOf[c.a]==='addi'?'Addi':'Emtelco'):'—',ld:c.a>=0?leadOf[c.a]:'—',cr:c.c,cl:c.r||0,gl:last,sid:r?r.sid:'',sub:r?(r.sub||'Sin subcategoría'):'',ally:r?(r.ally||''):'',iids:r?(r.iids||[]):[],ii:r?(r.ii||[]):[],wid:c.w||'',sg:sg,gt:gt});
   });
   if(q)rows=rows.filter(o=>(o.k+' '+o.sid+' '+o.ag+' '+o.st+' '+o.sub+' '+o.ally+' '+o.ld+' '+o.eq+(o.sg?' '+((SEG_EST[o.sg.est]||[o.sg.est])[0])+' '+o.sg.al.join(' '):'')).toLowerCase().indexOf(q)>=0);
   const nSeg=rows.filter(o=>o.sg).length;
@@ -1617,7 +1624,7 @@ function pubDetRender(){
   const meta=o=>o.res?(o.venc?'<span style="color:var(--critical);font-weight:700">Fuera de meta</span>':'Dentro de meta'):(o.venc?'<span style="color:var(--critical);font-weight:700">Vencido</span>':'En plazo');
   T.innerHTML=!shown.length?'<tbody><tr><td class="empty" style="text-align:center">'+(pdMode==='seg'&&!segMap?'Cargando el seguimiento…':(q?(busca?'No encontré casos con esa búsqueda.':'No encontré casos con esa búsqueda en tu backlog.'):'No hay casos en backlog.'))+'</td></tr></tbody>':
     '<thead><tr><th>Caso</th><th>Días hábiles</th><th>Meta</th><th>Estado</th><th>Agente actual</th><th>Equipo</th><th>Líder</th><th>Ingreso</th><th>Cierre</th><th>Última gestión</th><th>Suborden</th><th>Subcategoría</th><th>Aliado (ally slug)</th><th>Interacción</th><th>Work item</th><th>Seguimiento</th><th>S1</th><th>S2</th><th>SMS</th><th>Respuesta del aliado</th><th>Devuelto N2</th><th>Gestión tras respuesta</th><th>Alertas</th></tr></thead><tbody>'+
-    shown.map(o=>'<tr><td class="mono">'+esc(o.k)+'</td><td class="mono">'+o.age+'</td><td>'+meta(o)+'</td><td>'+esc(o.st)+'</td><td>'+esc(o.ag)+'</td><td>'+esc(o.eq)+'</td><td>'+esc(o.ld)+'</td><td class="mono">'+fmtTs(o.cr)+'</td><td class="mono">'+(o.cl?fmtTs(o.cl):'—')+'</td><td class="mono">'+(o.gl?fmtHr(o.gl):'—')+'</td><td class="mono">'+(esc(o.sid)||'—')+'</td><td>'+(esc(o.sub)||'—')+'</td><td class="mono">'+(esc(o.ally)||'—')+'</td><td>'+(o.iids.length?o.iids.map((x,n)=>glink(x,o.iids.length>1?'Abrir '+(n+1):'Abrir')).join(' · '):'—')+'</td><td>'+(o.wid?glink(o.wid,'Abrir'):'—')+'</td>'+
+    shown.map(o=>'<tr><td class="mono">'+esc(o.k)+'</td><td class="mono">'+o.age+'</td><td>'+meta(o)+'</td><td>'+esc(o.st)+'</td><td>'+esc(o.ag)+'</td><td>'+esc(o.eq)+'</td><td>'+esc(o.ld)+'</td><td class="mono">'+fmtTs(o.cr)+'</td><td class="mono">'+(o.cl?fmtTs(o.cl):'—')+'</td><td class="mono">'+(o.gl?fmtHr(o.gl):'—')+'</td><td class="mono">'+(esc(o.sid)||'—')+'</td><td>'+(esc(o.sub)||'—')+'</td><td class="mono">'+(esc(o.ally)||'—')+'</td><td>'+ixCell(o)+'</td><td>'+(o.wid?glink(o.wid,'Abrir'):'—')+'</td>'+
       (o.sg?'<td>'+esc((SEG_EST[o.sg.est]||[o.sg.est])[0])+'</td><td class="mono">'+segTp(o.sg.t1,o.sg.k1)+'</td><td class="mono">'+segTp(o.sg.t2,o.sg.k2)+'</td><td class="mono">'+(o.sg.sms?o.sg.sms+(o.sg.ts?' · '+fmtTs(o.sg.ts):''):'—')+'</td><td class="mono">'+(o.sg.tr?fmtTs(o.sg.tr):'—')+'</td><td class="mono">'+(o.sg.td?fmtTs(o.sg.td):'—')+'</td><td>'+o.gt+'</td><td>'+(o.sg.al.length?esc(o.sg.al.join(' | ')):'—')+'</td>':na+na+na+na+na+na+na+na)+'</tr>').join('')+'</tbody>';
   $('pdMore').hidden=true;
 }
@@ -2197,7 +2204,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('#ms'))$('agPanel').c
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('agPanel').classList.remove('open')});
 
 /* Subcategorías: la página consulta Databricks con la conexión de quien la abre y cruza por número de caso */
-const SQL="SELECT complaint_code, classification_subcategory_display_text AS subcategory, actor_agent_id, actor_ai_actor_id, pqrs_classification, pqrs_type, CASE WHEN ally_slug RLIKE '^[0-9]+-[0-9]+$' THEN ally_slug ELSE suborder_id END AS suborder_id, CASE WHEN ally_slug RLIKE '^[0-9]+-[0-9]+$' THEN suborder_id ELSE ally_slug END AS ally_slug, consumer_id_number, work_item_id, array_join(transform(interactions, x -> x.interaction_id), ',') AS interaction_ids, status AS case_status, closed_at, updated_at, reopened_at FROM addi_prod.gold.dm_case_management_v2_cases_co WHERE n2_team = 'N2 Marketplace'";
+const SQL="SELECT complaint_code, classification_subcategory_display_text AS subcategory, actor_agent_id, actor_ai_actor_id, pqrs_classification, pqrs_type, CASE WHEN ally_slug RLIKE '^[0-9]+-[0-9]+$' THEN ally_slug ELSE suborder_id END AS suborder_id, CASE WHEN ally_slug RLIKE '^[0-9]+-[0-9]+$' THEN suborder_id ELSE ally_slug END AS ally_slug, consumer_id_number, work_item_id, array_join(transform(interactions, x -> x.interaction_id), ',') AS interaction_ids, array_join(transform(interactions, x -> concat_ws('~', coalesce(x.interaction_id,''), coalesce(x.channel,''), coalesce(x.origin,''), coalesce(x.participant_role,''), coalesce(x.created_at,''))), '|') AS interaction_info, status AS case_status, closed_at, updated_at, reopened_at FROM addi_prod.gold.dm_case_management_v2_cases_co WHERE n2_team = 'N2 Marketplace'";
 const DBX='Databricks DBSQL';
 let wMap=null, subMap=null, subChart=null, lastM=null, subLoading=false, subMsg={cls:'',html:'Aún no se consultó Databricks.',sample:null};
 function normCode(x){return String(x==null?'':x).replace(/\D/g,'')}
@@ -2280,7 +2287,7 @@ function buildSub(rows){
     const o={};Object.keys(r).forEach(k=>{o[k.toLowerCase()]=r[k]});
     if('complaint_code' in o)withKey++;
     const code=normCode(o.complaint_code);
-    const rec={ws:txt(o.case_status),ca:tsSec(o.closed_at),ua:tsSec(o.updated_at),ra:tsSec(o.reopened_at),sub:txt(o.subcategory),actor:txt(o.actor_agent_id),ai:txt(o.actor_ai_actor_id),pc:txt(o.pqrs_classification),pt:txt(o.pqrs_type),sid:txt(o.suborder_id),ally:txt(o.ally_slug),cid:txt(o.consumer_id_number),iids:txt(o.interaction_ids).split(',').map(x=>x.trim()).filter(Boolean)};
+    const rec={ws:txt(o.case_status),ca:tsSec(o.closed_at),ua:tsSec(o.updated_at),ra:tsSec(o.reopened_at),sub:txt(o.subcategory),actor:txt(o.actor_agent_id),ai:txt(o.actor_ai_actor_id),pc:txt(o.pqrs_classification),pt:txt(o.pqrs_type),sid:txt(o.suborder_id),ally:txt(o.ally_slug),cid:txt(o.consumer_id_number),iids:txt(o.interaction_ids).split(',').map(x=>x.trim()).filter(Boolean),ii:txt(o.interaction_info).split('|').map(s=>{const p=s.split('~');return p[0]?{id:p[0].trim(),ch:p[1]||'',or:p[2]||'',rol:p[3]||'',at:p[4]||''}:null}).filter(Boolean)};
     if(code&&!m.has(code))m.set(code,rec);
     const wi=txt(o.work_item_id).toLowerCase();if(wi&&!wm.has(wi))wm.set(wi,rec);
   });
@@ -2511,6 +2518,37 @@ function gestInfo(c,R){
 function fmtHr(sec){const d=new Date((sec-OFF)*1000);return p2(d.getUTCDate())+'/'+p2(d.getUTCMonth()+1)+'/'+d.getUTCFullYear()+' · '+p2(d.getUTCHours())+' h'}
 let detQ='',detLimit=100,detAll=[];
 const GEN_URL='https://apps.mypurecloud.com/directory/#/engage/admin/interactions/';
+
+/* Burbuja de interacciones del caso (sin salir a Genesys) */
+window.__IIREG={};
+function ixChan(c){const m={whatsapp:'WhatsApp',email:'Correo',mail:'Correo',sms:'SMS',voice:'Llamada',call:'Llamada',webchat:'Chat web',chat:'Chat',messaging:'Mensajería'};const k=String(c||'').toLowerCase();return m[k]||(c?String(c):'—')}
+function ixTr(v,m){return v?(m[String(v).toUpperCase()]||v):'—'}
+function ixCell(o){
+  if(!o.iids||!o.iids.length)return '—';
+  window.__IIREG[o.k]={iids:o.iids,ii:o.ii||[]};
+  return '<button type="button" class="ixbtn" data-ixk="'+esc(o.k)+'">'+(o.iids.length>1?'Ver ('+o.iids.length+')':'Ver')+'</button>';
+}
+function ixPopEl(){let p=document.getElementById('ixPop');if(!p){p=document.createElement('div');p.id='ixPop';p.hidden=true;p.setAttribute('role','dialog');document.body.appendChild(p)}return p}
+function ixOpen(b){
+  const k=b.dataset.ixk,g=window.__IIREG[k];if(!g)return;
+  const pop=ixPopEl();
+  const info=new Map((g.ii||[]).map(x=>[x.id,x]));
+  const rows=g.iids.map((id,n)=>{const x=info.get(id)||{};const ts=x.at?Date.parse(x.at):NaN;
+    return '<tr><td>'+(n+1)+'</td><td>'+esc(ixChan(x.ch))+'</td><td>'+esc(ixTr(x.or,{CASE_HANDLING:'Gestión del caso',OPENING:'Apertura',CONTEXT:'Contexto'}))+'</td><td>'+esc(ixTr(x.rol,{REQUESTER:'Solicitante',MERCHANT:'Aliado'}))+'</td><td class="mono">'+(isNaN(ts)?'—':fmtTs(ts/1000))+'</td><td class="mono ixid">'+esc(id)+'</td><td>'+glink(id,'Genesys ↗')+'</td></tr>'}).join('');
+  pop.innerHTML='<h4>Interacciones del caso <span class="mono">'+esc(k)+'</span> ('+g.iids.length+')</h4><table class="tl"><thead><tr><th>#</th><th>Canal</th><th>Origen</th><th>Rol</th><th>Fecha</th><th>ID de interacción</th><th></th></tr></thead><tbody>'+rows+'</tbody></table><p class="card-sub" style="margin:8px 0 0">Datos del sistema de casos. El texto de la conversación vive en Genesys (enlace opcional).</p>';
+  pop.hidden=false;
+  const r=b.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
+  let left=Math.max(8,Math.min(r.left,innerWidth-w-8)),top=r.bottom+6;
+  if(top+h>innerHeight-8)top=Math.max(8,r.top-h-6);
+  pop.style.left=left+'px';pop.style.top=top+'px';
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('.ixbtn');const pop=document.getElementById('ixPop');
+  if(b){e.preventDefault();ixOpen(b);return}
+  if(pop&&!pop.hidden&&!pop.contains(e.target))pop.hidden=true;
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const p=document.getElementById('ixPop');if(p)p.hidden=true}});
+window.addEventListener('scroll',e=>{const p=document.getElementById('ixPop');if(p&&!p.hidden&&!p.contains(e.target))p.hidden=true},true);
 function glink(id,t){return '<a href="'+GEN_URL+encodeURIComponent(id)+'" target="_blank" rel="noopener noreferrer">'+t+'</a>'}
 const agIdxByName=new Map(D.agents.map((n,i)=>[n,i]));
 function xc(k,v,inner,cls){return (v==null||v==='')?'<td'+(cls?' class="'+cls+'"':'')+'>'+inner+'</td>':'<td class="xcell'+(cls?' '+cls:'')+'" data-xk="'+k+'" data-xv="'+esc(v)+'" title="Clic para filtrar">'+inner+'</td>'}
@@ -2518,7 +2556,7 @@ function gbHtml(gb){if(!gb)return '—';return gb.split(', ').map(n=>agIdxByName
 function renderDetail(){
   const m=lastM;if(!m)return;
   const q=detQ.trim().toLowerCase();
-  let rows=idxFor(m,'det').map(i=>{const c=cases[i],r=recOf(i);const gi=gestInfo(c,m.R);return{gl:gi.last,gb:gi.by,k:c.k,sid:r?r.sid:'',cid:r?r.cid:'',ag:c.a>=0?D.agents[c.a]:'Sin asignar',eq:c.a>=0?(compOf[c.a]==='addi'?'Addi':'Emtelco'):'—',ld:c.a>=0?leadOf[c.a]:'—',st:ST[c.s],cr:c.c,cl:c.r,sub:r?(r.sub||'Sin subcategoría'):'',ally:r?(r.ally||''):'',iids:r?(r.iids||[]):[],wid:c.w||'',sg:(segMap&&c.w)?(segMap.get(String(c.w).toLowerCase())||null):null,ci:i}});
+  let rows=idxFor(m,'det').map(i=>{const c=cases[i],r=recOf(i);const gi=gestInfo(c,m.R);return{gl:gi.last,gb:gi.by,k:c.k,sid:r?r.sid:'',cid:r?r.cid:'',ag:c.a>=0?D.agents[c.a]:'Sin asignar',eq:c.a>=0?(compOf[c.a]==='addi'?'Addi':'Emtelco'):'—',ld:c.a>=0?leadOf[c.a]:'—',st:ST[c.s],cr:c.c,cl:c.r,sub:r?(r.sub||'Sin subcategoría'):'',ally:r?(r.ally||''):'',iids:r?(r.iids||[]):[],ii:r?(r.ii||[]):[],wid:c.w||'',sg:(segMap&&c.w)?(segMap.get(String(c.w).toLowerCase())||null):null,ci:i}});
   rows.forEach(o=>{o.gt='—';if(o.sg&&o.sg.tr)o.gt=cases[o.ci].t.some(t=>t[0]*3600+OFF>=o.sg.tr)?'Sí':'No'});
   if(detMode==='seg')rows=rows.filter(o=>o.sg);
   if(q)rows=rows.filter(o=>(o.k+' '+o.sid+' '+o.cid+' '+o.ag+' '+o.gb+' '+o.st+' '+o.sub+' '+o.ally+(o.sg?' '+((SEG_EST[o.sg.est]||[o.sg.est])[0])+' '+o.sg.al.join(' '):'')).toLowerCase().indexOf(q)>=0);
@@ -2528,7 +2566,7 @@ function renderDetail(){
   $('detCount').textContent=nf.format(rows.length)+' casos'+(rows.length>shown.length?' · mostrando '+nf.format(shown.length):'');
   $('tblDet').innerHTML=!shown.length?'<tbody><tr><td class="empty" style="text-align:center">'+(detMode==='seg'&&!segMap?'Cargando el seguimiento desde Databricks…':'Sin casos para este rango o búsqueda.')+'</td></tr></tbody>':
     '<thead><tr><th>Caso</th><th>Última gestión</th><th>Gestionado por</th><th>Suborden</th><th>Cédula</th><th>Agente actual</th><th>Equipo</th><th>Líder</th><th>Estado</th><th>Ingreso</th><th>Cierre</th><th>Subcategoría</th><th>Aliado (ally slug)</th><th>Interacción</th><th>Work item</th><th>Seguimiento</th><th>S1</th><th>S2</th><th>SMS</th><th>Respuesta del aliado</th><th>Devuelto N2</th><th>Gestión tras respuesta</th><th>Alertas</th></tr></thead><tbody>'+
-    shown.map(o=>'<tr><td class="mono">'+esc(o.k)+'</td><td class="mono">'+(o.gl?fmtHr(o.gl):'—')+'</td><td>'+gbHtml(o.gb)+'</td><td class="mono">'+(esc(o.sid)||'—')+'</td><td class="mono">'+(esc(o.cid)||'—')+'</td>'+xc('agent',cases[o.ci].a>=0?cases[o.ci].a:null,esc(o.ag))+xc('scope',o.eq==='Addi'?'addi':(o.eq==='Emtelco'?'emt':null),o.eq)+xc('lead',o.ld==='—'?null:o.ld,esc(o.ld))+xc('status',o.st,esc(o.st))+'<td class="mono">'+fmtTs(o.cr)+'</td><td class="mono">'+(o.cl?fmtTs(o.cl):'—')+'</td>'+xc('sub',o.sub||null,esc(o.sub)||'—')+xc('ally',o.ally||null,esc(o.ally)||'—','mono')+'<td>'+(o.iids.length?o.iids.map((x,n)=>glink(x,o.iids.length>1?'Abrir '+(n+1):'Abrir')).join(' · '):'—')+'</td><td>'+(o.wid?glink(o.wid,'Abrir'):'—')+'</td>'+(o.sg?'<td>'+esc((SEG_EST[o.sg.est]||[o.sg.est])[0])+'</td><td class="mono">'+segTp(o.sg.t1,o.sg.k1)+'</td><td class="mono">'+segTp(o.sg.t2,o.sg.k2)+'</td><td class="mono">'+(o.sg.sms?o.sg.sms+(o.sg.ts?' · '+fmtTs(o.sg.ts):''):'—')+'</td><td class="mono">'+(o.sg.tr?fmtTs(o.sg.tr):'—')+'</td><td class="mono">'+(o.sg.td?fmtTs(o.sg.td):'—')+'</td><td>'+o.gt+'</td><td>'+(o.sg.al.length?esc(o.sg.al.join(' | ')):'—')+'</td>':'<td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>')+'</tr>').join('')+'</tbody>';
+    shown.map(o=>'<tr><td class="mono">'+esc(o.k)+'</td><td class="mono">'+(o.gl?fmtHr(o.gl):'—')+'</td><td>'+gbHtml(o.gb)+'</td><td class="mono">'+(esc(o.sid)||'—')+'</td><td class="mono">'+(esc(o.cid)||'—')+'</td>'+xc('agent',cases[o.ci].a>=0?cases[o.ci].a:null,esc(o.ag))+xc('scope',o.eq==='Addi'?'addi':(o.eq==='Emtelco'?'emt':null),o.eq)+xc('lead',o.ld==='—'?null:o.ld,esc(o.ld))+xc('status',o.st,esc(o.st))+'<td class="mono">'+fmtTs(o.cr)+'</td><td class="mono">'+(o.cl?fmtTs(o.cl):'—')+'</td>'+xc('sub',o.sub||null,esc(o.sub)||'—')+xc('ally',o.ally||null,esc(o.ally)||'—','mono')+'<td>'+ixCell(o)+'</td><td>'+(o.wid?glink(o.wid,'Abrir'):'—')+'</td>'+(o.sg?'<td>'+esc((SEG_EST[o.sg.est]||[o.sg.est])[0])+'</td><td class="mono">'+segTp(o.sg.t1,o.sg.k1)+'</td><td class="mono">'+segTp(o.sg.t2,o.sg.k2)+'</td><td class="mono">'+(o.sg.sms?o.sg.sms+(o.sg.ts?' · '+fmtTs(o.sg.ts):''):'—')+'</td><td class="mono">'+(o.sg.tr?fmtTs(o.sg.tr):'—')+'</td><td class="mono">'+(o.sg.td?fmtTs(o.sg.td):'—')+'</td><td>'+o.gt+'</td><td>'+(o.sg.al.length?esc(o.sg.al.join(' | ')):'—')+'</td>':'<td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>')+'</tr>').join('')+'</tbody>';
   $('btnMore').hidden=rows.length<=shown.length;
 }
 const GAR='garantia / devolucion por producto danado o defectuoso (cancelaciones marketplace)';
@@ -2626,7 +2664,7 @@ document.addEventListener('click',e=>{
 /* Clic en filas de tablas y en las etiquetas de filtros activos */
 document.addEventListener('click',e=>{
   const tr=e.target.closest('[data-xk]');
-  if(tr&&!e.target.closest('a')){xToggle(tr.dataset.xk,tr.dataset.xv,xmod(e));return}
+  if(tr&&!e.target.closest('a,.ixbtn')){xToggle(tr.dataset.xk,tr.dataset.xv,xmod(e));return}
   const rb=e.target.closest('#xbar [data-xr]');
   if(rb)xRemove(rb.dataset.xr);
 });
