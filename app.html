@@ -545,7 +545,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 07/12 16:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 07/12 16:33 (copia guardada del 2026-12-07). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 07/12 17:03 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 07/12 17:05 (copia guardada del 2026-12-07). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -1121,7 +1121,7 @@ function table(m){
 }
 function drawLine(id,labels,series){
   if(charts[id]){charts[id].destroy();charts[id]=null}
-  const total=series.reduce((a,s)=>a+s.data.reduce((x,y)=>x+y,0),0);
+  const total=series.filter(s=>!s.pct).reduce((a,s)=>a+s.data.reduce((x,y)=>x+y,0),0),hasPct=series.some(s=>s.pct);
   const box=$(id).parentNode;
   box.querySelectorAll('.empty').forEach(e=>e.remove());
   if(!labels.length||!total){$(id).style.display='none';box.insertAdjacentHTML('beforeend','<div class="empty">Sin casos en este rango.</div>');return}
