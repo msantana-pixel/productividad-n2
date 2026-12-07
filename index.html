@@ -73,7 +73,7 @@ async function loadData(ring){
 async function loadIx(ring){
   if(!K.ix)return null;
   var res=await fetch('ix.bin',{cache:'no-cache'});if(!res.ok)return null;
-  var buf=new Uint8Array(await res.arrayBuffer()),dv=new DataView(buf.buffer),p=0,X={adh:{},nov:{}},n=0;
+  var buf=new Uint8Array(await res.arrayBuffer()),dv=new DataView(buf.buffer),p=0,X={adh:{},nov:{},meta:{}},n=0;
   var keys=ring.iks||(ring.ik?(function(){return null})():null),cache={};
   while(p<buf.length){
     var id=String.fromCharCode.apply(null,buf.subarray(p,p+10));p+=10;
@@ -84,7 +84,7 @@ async function loadIx(ring){
       var k=await crypto.subtle.importKey('raw',hex(ik),'AES-GCM',false,['decrypt']);
       var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:body.slice(0,12)},k,body.slice(12));
       var o=JSON.parse(await gunzip(new Uint8Array(pt)));
-      X.adh[o.s]=o.adh;X.nov[o.s]=o.nov;n++;
+      X.adh[o.s]=o.adh;X.nov[o.s]=o.nov;X.meta[o.s]=o.meta||[];n++;
     }catch(e){}
   }
   return n?X:null;

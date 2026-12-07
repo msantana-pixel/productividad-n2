@@ -545,7 +545,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 07/12 11:03 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 07/12 10:33 (copia guardada del 2026-12-07). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 07/12 11:31 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 07/12 10:33 (copia guardada del 2026-12-07). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -608,6 +608,7 @@ tr.prrow{cursor:pointer}
         <li><b>Index</b> = 70 % Productividad + 20 % Adherencia + 10 % Resolution time. Cada indicador se topa en 120 % antes de ponderar. Solo agentes de Addi.</li>
         <li><b>Productividad</b> = 70 % cumplimiento de gestionados + 30 % cumplimiento de resueltos. Gestionados: casos distintos trabajados por día ÷ 50. Resueltos: casos que el agente cerró (último agente con gestión antes del cierre) por día ÷ 20.</li>
         <li><b>Días:</b> solo cuentan los días con al menos una gestión del agente, ajustados por las novedades (excluir día, media jornada, contar día sin gestión).</li>
+        <li><b>Metas ajustadas:</b> si en Novedades cambias la meta de un día (para la operación, un supervisor o un agente), ese día se mide contra la nueva meta: gestionados y resueltos suman la meta de cada día activo, la adherencia se compara con la meta promedio de sus días con dato, y el P80 con la meta de los días en que se cerraron sus casos. Sin ajuste rige la meta de Parámetros.</li>
         <li><b>Adherencia</b> = promedio de la adherencia diaria cargada en el rango ÷ 97 %. Los días sin dato (turno sin asistencia) no entran al promedio.</li>
         <li><b>Resolution time</b> = P80 de los días hábiles entre el ingreso y el cierre de los casos que el agente resolvió en el rango, sin descontar la espera del aliado. Cumplimiento = 12 ÷ P80.</li>
         <li>Si un agente no tiene adherencia o no resolvió casos en el rango, el Index se calcula con los indicadores disponibles (los pesos se reparten) y la fila lo marca.</li>
@@ -649,12 +650,14 @@ tr.prrow{cursor:pointer}
     </div>
     <div class="card" id="ixCardNov" style="margin-top:14px">
       <h3>Novedades</h3>
-      <p class="card-sub">Ajustes manuales de los días que cuentan para la meta de un agente: <b>Excluir día</b> (no cuenta ni sus gestiones ni su adherencia), <b>Media jornada</b> (cuenta el día con meta al 50 %) y <b>Contar día sin gestión</b> (el agente trabajó pero no tiene gestiones). Se aplican en tiempo real.</p>
+      <p class="card-sub">Ajusta la <b>meta</b> con la que se mide cada día, para toda la operación, un supervisor o un agente (gana el más específico). Elige el indicador y la nueva meta: el Index del período se calcula contra la meta de cada día. También puedes <b>excluir un día</b> (no cuenta ni gestiones ni adherencia), contar <b>media jornada</b> (meta al 50 %) o <b>contar un día sin gestión</b>. Se aplican en tiempo real.</p>
       <div class="filterbar" style="margin-top:6px">
-        <div class="field"><label for="ixNvAg">Agente</label><select id="ixNvAg"></select></div>
+        <div class="field"><label for="ixNvSc">Aplica a</label><select id="ixNvSc"><option value="o">Toda la operación</option><option value="l">Un supervisor</option><option value="a">Un agente</option></select></div>
+        <div class="field" id="ixNvWhoF" hidden><label for="ixNvAg" id="ixNvWhoL">Agente</label><select id="ixNvAg"></select></div>
         <div class="field"><label for="ixNvF">Desde</label><input type="date" id="ixNvF"></div>
         <div class="field"><label for="ixNvT">Hasta</label><input type="date" id="ixNvT"></div>
-        <div class="field"><label for="ixNvTp">Novedad</label><select id="ixNvTp"><option value="x">Excluir día</option><option value="m">Media jornada</option><option value="c">Contar día sin gestión</option></select></div>
+        <div class="field"><label for="ixNvTp">Ajuste</label><select id="ixNvTp"><optgroup label="Cambiar la meta de…"><option value="g">Gestionados por día</option><option value="r">Resueltos por día</option><option value="a">Adherencia (%)</option><option value="t">Resolution time P80 (días hábiles)</option></optgroup><optgroup label="Ajustar el día"><option value="x">Excluir día</option><option value="m">Media jornada</option><option value="c">Contar día sin gestión</option></optgroup></select></div>
+        <div class="field" id="ixNvVF"><label for="ixNvV" id="ixNvVL">Nueva meta</label><input type="number" id="ixNvV" min="0" step="any" placeholder="Ej.: 30"></div>
         <div class="field"><label for="ixNvN">Nota</label><input type="text" id="ixNvN" placeholder="Ej.: incapacidad, vacaciones…" maxlength="120" autocomplete="off"></div>
         <div class="field"><span class="lbl">&nbsp;</span><button class="btn btn-primary" id="ixNvAdd" type="button"><span>Agregar novedad</span></button></div>
       </div>
@@ -3227,7 +3230,20 @@ if(window.__PUBSITE)setTimeout(segLoad,0);
 else setTimeout(segLoad,4000);
 }catch(e){console.error('Seguimiento a aliados no se pudo iniciar',e)}
 /* ===== Index (Addi): productividad 70 % + adherencia 20 % + resolution time 10 % ===== */
-const IX={db:null,state:'idle',nov:new Map(),novList:[],adh:new Map(),adhDocs:new Map(),prev:null,err:''};
+const IX={db:null,state:'idle',nov:new Map(),novList:[],meta:new Map(),metaList:[],adh:new Map(),adhDocs:new Map(),prev:null,err:''};
+/* Metas ajustadas por día. Alcance: o = toda la operación, l = un supervisor, a = un agente (gana el más específico). Indicador: g gestionados/día, r resueltos/día, a adherencia %, t P80 días hábiles */
+const IX_IND={g:'Gestionados por día',r:'Resueltos por día',a:'Adherencia (%)',t:'Resolution time P80 (días hábiles)'};
+function ixMetaLoad(list){
+  IX.meta=new Map();IX.metaList=[];
+  list.forEach(x=>{if(!x||!x.sc||!x.i||!x.d||x.v==null||!isFinite(+x.v))return;const k=x.sc+'|'+(x.k||'')+'|'+x.i+'|'+x.d;IX.meta.set(k,+x.v);IX.metaList.push({id:x.id||k,sc:x.sc,k:x.k||'',n:x.n||x.k||'',i:x.i,d:x.d,v:+x.v,note:x.note||''})});
+}
+/* Meta vigente de un indicador para el agente a en la fecha ds; def es la meta de los parámetros */
+function ixMetaV(i,a,ds,def){
+  if(!IX.meta.size)return def;
+  let v=IX.meta.get('a|'+ixSlug(D.agents[a])+'|'+i+'|'+ds);if(v!=null)return v;
+  v=IX.meta.get('l|'+leadOf[a]+'|'+i+'|'+ds);if(v!=null)return v;
+  v=IX.meta.get('o||'+i+'|'+ds);return v!=null?v:def;
+}
 const ixSlug=n=>normN(n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const ixDayIdx=s=>Math.round(Date.parse(s+'T00:00:00Z')/86400000);
 const ixDate=d=>new Date(d*86400000).toISOString().slice(0,10);
@@ -3259,25 +3275,29 @@ function ixBase(R,only){
 function ixCalc(B,a,d0,d1,P){
   const cp=v=>v==null?null:Math.min(P.cap,v);
   const name=D.agents[a],slug=ixSlug(name),o=B.m.get(a)||{d:new Map(),res:[]};
-  let days=0,num=0,nNov=0;
+  let days=0,num=0,nNov=0,tg=0,tr=0,nMeta=0;
+  const chk=(v,def)=>{if(v!==def)nMeta++;return v};
   for(let d=d0;d<=d1;d++){
-    const nv=IX.nov.get(slug+'|'+ixDate(d)),has=o.d.has(d);
+    const ds=ixDate(d),nv=IX.nov.get(slug+'|'+ds),has=o.d.has(d);
     const w=nv==='x'?0:nv==='m'?0.5:nv==='c'?1:(has?1:0);
     if(nv)nNov++;
-    if(w>0){days+=w;if(has)num+=o.d.get(d).size}
+    if(w>0){days+=w;tg+=w*chk(ixMetaV('g',a,ds,P.G),P.G);tr+=w*chk(ixMetaV('r',a,ds,P.Rm),P.Rm);if(has)num+=o.d.get(d).size}
   }
-  const rr=o.res.filter(x=>x[0]>=d0&&x[0]<=d1&&IX.nov.get(slug+'|'+ixDate(x[0]))!=='x').map(x=>x[1]);
+  const rx=o.res.filter(x=>x[0]>=d0&&x[0]<=d1&&IX.nov.get(slug+'|'+ixDate(x[0]))!=='x'),rr=rx.map(x=>x[1]);
   if(!days&&!rr.length)return null;
-  const gp=days?num/days/P.G*100:null,rp=days?rr.length/days/P.Rm*100:null;
-  const prod=gp==null?null:(P.mix*cp(gp)+(100-P.mix)*cp(rp))/100;
-  const am=IX.adh.get(slug);let as=0,an=0;
-  if(am)am.forEach((v,ds)=>{const di=ixDayIdx(ds);if(di<d0||di>d1||v==null)return;if(IX.nov.get(slug+'|'+ds)==='x')return;as+=v;an++});
-  const adh=an?as/an:null,ca=adh==null?null:cp(adh/P.A*100);
-  const p80=rr.length?pct(rr,0.8):null,ct=p80==null?null:(p80<=0?P.cap:cp(P.T/p80*100));
+  const gp=tg>0?num/tg*100:null,rp=tr>0?rr.length/tr*100:null;
+  const pw=[[gp,P.mix],[rp,100-P.mix]].filter(x=>x[0]!=null),pws=pw.reduce((s,x)=>s+x[1],0);
+  const prod=(gp==null&&rp==null)?null:(pws>0?pw.reduce((s,x)=>s+x[1]*cp(x[0]),0)/pws:pw.reduce((s,x)=>s+cp(x[0]),0)/pw.length);
+  const am=IX.adh.get(slug);let as=0,an=0,aT=0;
+  if(am)am.forEach((v,ds)=>{const di=ixDayIdx(ds);if(di<d0||di>d1||v==null)return;if(IX.nov.get(slug+'|'+ds)==='x')return;as+=v;an++;aT+=chk(ixMetaV('a',a,ds,P.A),P.A)});
+  const adh=an?as/an:null,ca=adh==null?null:(aT>0?cp(adh/(aT/an)*100):null);
+  const p80=rr.length?pct(rr,0.8):null;
+  let tT=0;rx.forEach(x=>{tT+=chk(ixMetaV('t',a,ixDate(x[0]),P.T),P.T)});
+  const Te=rx.length?tT/rx.length:P.T,ct=p80==null?null:(p80<=0?P.cap:cp(Te/p80*100));
   const vals=[prod,ca,ct],parts=[0,1,2].filter(i=>vals[i]!=null),sw=parts.reduce((s,i)=>s+P.w[i],0);
   const idx=(prod!=null&&sw>0)?parts.reduce((s,i)=>s+P.w[i]*vals[i],0)/sw:null;
   const we=[0,1,2].map(i=>(vals[i]!=null&&sw>0)?P.w[i]/sw*100:null),pts=[0,1,2].map(i=>we[i]==null?null:we[i]/100*vals[i]);
-  return{a:a,name:name,lead:leadOf[a],days:days,gd:days?num/days:null,res:rr.length,rd:days?rr.length/days:null,gp:gp,rp:rp,prod:prod,adh:adh,nAdh:an,ca:ca,p80:p80,ct:ct,idx:idx,q:ixQ(idx,P),we:we,pts:pts,miss:[ca==null?'adherencia':'',ct==null?'resolution time':''].filter(Boolean),nNov:nNov};
+  return{a:a,name:name,lead:leadOf[a],days:days,gd:days?num/days:null,res:rr.length,rd:days?rr.length/days:null,gp:gp,rp:rp,prod:prod,adh:adh,nAdh:an,ca:ca,p80:p80,ct:ct,idx:idx,q:ixQ(idx,P),we:we,pts:pts,miss:[ca==null?'adherencia':'',ct==null?'resolution time':''].filter(Boolean),nNov:nNov,nMeta:nMeta};
 }
 function ixCompute(R,P){
   const B=ixBase(R),d0=ixDayIdx(R.f),d1=ixDayIdx(R.t),rows=[];
@@ -3321,7 +3341,7 @@ function ixRender(){
     kc('Cuartil 1',cnt[0],'c-success','Index ≥ '+P.c[2]+' %')+kc('Cuartil 2',cnt[1],'c-blue','De '+P.c[1]+' a '+P.c[2]+' %')+kc('Cuartil 3',cnt[2],'c-orange','De '+P.c[0]+' a '+P.c[1]+' %')+kc('Cuartil 4',cnt[3],'c-critical','Menos de '+P.c[0]+' %')+
     kc('Productividad',ixFp(avg('prod')),'','Promedio de cumplimiento')+kc('Adherencia',ixFn(avg('adh')),'','% promedio · meta '+P.A+' %')+kc('Resolution time',ixFn(avg('p80')),'','P80 promedio en días hábiles · meta '+P.T);
   const th=['Agente','Líder','Cuartil','Index','Productividad','Gest. / día','% Gest.','Resu. / día','% Resu.','Días','Adherencia','Cumpl. adh.','P80 días','Cumpl. RT','Notas'];
-  $('ixTbl').innerHTML='<thead><tr>'+th.map((h,i)=>'<th'+(i>1&&i<14?' class="num"':'')+'>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr class="xrow" data-a="'+r.a+'"'+(r.a===IX.sel?' style="background:var(--surface-2,rgba(127,127,127,.12))"':'')+'><td>'+esc(r.name)+'</td><td>'+esc(r.lead)+'</td><td>'+ixBadge(r.q)+'</td><td class="num"><b>'+ixFp(r.idx)+'</b></td><td class="num">'+ixFp(r.prod)+'</td><td class="num">'+ixFn(r.gd)+'</td><td class="num">'+ixFp(r.gp)+'</td><td class="num">'+ixFn(r.rd)+'</td><td class="num">'+ixFp(r.rp)+'</td><td class="num">'+ixFn(r.days)+'</td><td class="num">'+(r.adh==null?'—':ixFn(r.adh,2)+' %')+'</td><td class="num">'+ixFp(r.ca)+'</td><td class="num">'+ixFn(r.p80)+'</td><td class="num">'+ixFp(r.ct)+'</td><td>'+(r.miss.length?'<span style="color:var(--warning)">Sin '+r.miss.join(' ni ')+'</span>':'')+(r.nNov?(r.miss.length?' · ':'')+r.nNov+' novedad'+(r.nNov>1?'es':''):'')+'</td></tr>').join(''):'<tr><td colspan="15" style="text-align:center;color:var(--text-3)">Sin agentes con gestión en este período.</td></tr>')+'</tbody>';
+  $('ixTbl').innerHTML='<thead><tr>'+th.map((h,i)=>'<th'+(i>1&&i<14?' class="num"':'')+'>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr class="xrow" data-a="'+r.a+'"'+(r.a===IX.sel?' style="background:var(--surface-2,rgba(127,127,127,.12))"':'')+'><td>'+esc(r.name)+'</td><td>'+esc(r.lead)+'</td><td>'+ixBadge(r.q)+'</td><td class="num"><b>'+ixFp(r.idx)+'</b></td><td class="num">'+ixFp(r.prod)+'</td><td class="num">'+ixFn(r.gd)+'</td><td class="num">'+ixFp(r.gp)+'</td><td class="num">'+ixFn(r.rd)+'</td><td class="num">'+ixFp(r.rp)+'</td><td class="num">'+ixFn(r.days)+'</td><td class="num">'+(r.adh==null?'—':ixFn(r.adh,2)+' %')+'</td><td class="num">'+ixFp(r.ca)+'</td><td class="num">'+ixFn(r.p80)+'</td><td class="num">'+ixFp(r.ct)+'</td><td>'+(r.miss.length?'<span style="color:var(--warning)">Sin '+r.miss.join(' ni ')+'</span>':'')+[r.nNov?r.nNov+' novedad'+(r.nNov>1?'es':''):'',r.nMeta?'meta ajustada':''].filter(Boolean).map((t,i)=>(i||r.miss.length?' · ':'')+t).join('')+'</td></tr>').join(''):'<tr><td colspan="15" style="text-align:center;color:var(--text-3)">Sin agentes con gestión en este período.</td></tr>')+'</tbody>';
   ixStatus();ixNvRender();ixDatesRender();ixEvoRender();
 }
 function ixStatus(){
@@ -3340,8 +3360,11 @@ function ixDatesRender(){
   $('ixDates').innerHTML=ds.map(d=>'<span class="pill" title="Agentes cargados"><strong>'+ixFd(d)+'</strong> '+Object.keys((IX.adhDocs.get(d).v)||{}).length+' <button type="button" class="ix-x" data-d="'+d+'" aria-label="Quitar la adherencia del '+ixFd(d)+'" style="border:0;background:none;color:var(--text-3);cursor:pointer;font-size:14px;line-height:1">×</button></span>').join('');
 }
 function ixNvRender(){
-  const R=ixRange(),list=IX.novList.slice().sort((a,b)=>b.d.localeCompare(a.d)||a.n.localeCompare(b.n,'es')).slice(0,300);
-  $('ixNvTbl').innerHTML='<thead><tr><th>Agente</th><th>Fecha</th><th>Novedad</th><th>Nota</th><th></th></tr></thead><tbody>'+(list.length?list.map(x=>'<tr><td>'+esc(x.n)+'</td><td class="mono">'+ixFd(x.d)+'</td><td>'+esc(IX_TIPO[x.t]||x.t)+'</td><td>'+esc(x.note||'')+'</td><td><button type="button" class="btn ix-nvx" data-id="'+esc(x.id)+'">Quitar</button></td></tr>').join(''):'<tr><td colspan="5" style="text-align:center;color:var(--text-3)">Sin novedades registradas.</td></tr>')+'</tbody>';
+  const SC={o:'Toda la operación',l:'Supervisor',a:'Agente'};
+  const all=IX.novList.map(x=>({col:'nov',id:x.id,sc:'a',who:x.n,d:x.d,aj:IX_TIPO[x.t]||x.t,note:x.note}))
+    .concat(IX.metaList.map(x=>({col:'meta',id:x.id,sc:x.sc,who:x.sc==='o'?'Todos':x.n,d:x.d,aj:'Meta '+(IX_IND[x.i]||x.i).toLowerCase()+': '+String(x.v).replace('.',','),note:x.note})));
+  const list=all.sort((a,b)=>b.d.localeCompare(a.d)||a.who.localeCompare(b.who,'es')).slice(0,300);
+  $('ixNvTbl').innerHTML='<thead><tr><th>Aplica a</th><th>Quién</th><th>Fecha</th><th>Ajuste</th><th>Nota</th><th></th></tr></thead><tbody>'+(list.length?list.map(x=>'<tr><td>'+SC[x.sc]+'</td><td>'+esc(x.who)+'</td><td class="mono">'+ixFd(x.d)+'</td><td>'+esc(x.aj)+'</td><td>'+esc(x.note||'')+'</td><td><button type="button" class="btn ix-nvx" data-col="'+x.col+'" data-id="'+esc(x.id)+'">Quitar</button></td></tr>').join(''):'<tr><td colspan="6" style="text-align:center;color:var(--text-3)">Sin novedades registradas.</td></tr>')+'</tbody>';
 }
 async function ixInit(){
   if(IX.state!=='idle')return;
@@ -3359,6 +3382,10 @@ async function ixInit(){
       if(IX.state==='loading')IX.state='ok';
       if(!$('tab-idx').hidden)ixRender();
     },er);
+    db.collection('meta').onSnapshot(qs=>{
+      ixMetaLoad(qs.docs.map(d=>Object.assign({id:d.id},d.data()||{})));
+      if(!$('tab-idx').hidden)ixRender();
+    },()=>{});
     db.collection('adh').onSnapshot(qs=>{
       IX.adh=new Map();IX.adhDocs=new Map();
       qs.docs.forEach(d=>{const x=d.data()||{};if(!x.d||!x.v)return;IX.adhDocs.set(x.d,x);Object.keys(x.v).forEach(sl=>{let m=IX.adh.get(sl);if(!m){m=new Map();IX.adh.set(sl,m)}m.set(x.d,x.v[sl])})});
@@ -3462,28 +3489,46 @@ $('ixDates').addEventListener('click',async e=>{
 });
 /* ---- Novedades ---- */
 (function(){
-  const o=ixAgents().map(a=>D.agents[a]).sort((a,b)=>a.localeCompare(b,'es'));
-  $('ixNvAg').innerHTML='<option value="">Elige un agente…</option>'+o.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
   const t=ymd(Math.floor(Date.now()/1000));$('ixNvF').value=t;$('ixNvT').value=t;
+  const sync=()=>{
+    const sc=$('ixNvSc').value,tp=$('ixNvTp').value,isM=/^[grat]$/.test(tp);
+    $('ixNvWhoF').hidden=sc==='o';
+    if(sc==='a'){const o=ixAgents().map(a=>D.agents[a]).sort((a,b)=>a.localeCompare(b,'es'));$('ixNvWhoL').textContent='Agente';$('ixNvAg').innerHTML='<option value="">Elige un agente…</option>'+o.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('')}
+    else if(sc==='l'){$('ixNvWhoL').textContent='Supervisor';$('ixNvAg').innerHTML='<option value="">Elige un supervisor…</option>'+['Daniel','Jenny','Miguel'].map(n=>'<option value="'+n+'">'+n+'</option>').join('')}
+    $('ixNvVF').hidden=!isM;
+    if(isM){$('ixNvVL').textContent={g:'Nueva meta (casos por día)',r:'Nueva meta (casos por día)',a:'Nueva meta de adherencia (%)',t:'Nueva meta P80 (días hábiles)'}[tp];$('ixNvV').placeholder={g:'Ej.: 30',r:'Ej.: 10',a:'Ej.: 90',t:'Ej.: 15'}[tp]}
+  };
+  $('ixNvSc').addEventListener('change',sync);$('ixNvTp').addEventListener('change',sync);sync();
 })();
 $('ixNvAdd').addEventListener('click',async()=>{
   if(!IX.db){toast('La base de datos no está disponible.');return}
-  const n=$('ixNvAg').value,f=$('ixNvF').value,t=$('ixNvT').value||f,tp=$('ixNvTp').value,note=$('ixNvN').value.trim();
-  if(!n||!f){toast('Elige el agente y la fecha.');return}
+  const sc=$('ixNvSc').value,who=sc==='o'?'':$('ixNvAg').value,f=$('ixNvF').value,t=$('ixNvT').value||f,tp=$('ixNvTp').value,note=$('ixNvN').value.trim(),isM=/^[grat]$/.test(tp);
+  if(sc!=='o'&&!who){toast(sc==='l'?'Elige el supervisor.':'Elige el agente.');return}
+  if(!f){toast('Elige la fecha.');return}
+  const v=parseFloat($('ixNvV').value);
+  if(isM&&!(isFinite(v)&&v>=0)){toast('Escribe la nueva meta (un número mayor o igual a 0).');return}
   const d0=ixDayIdx(f),d1=ixDayIdx(t);
   if(d1<d0){toast('La fecha final es anterior a la inicial.');return}
-  if(d1-d0>62){toast('Máximo 63 días por novedad.');return}
+  if(d1-d0>62){toast('Máximo 63 días por ajuste.');return}
   const btn=$('ixNvAdd');btn.disabled=true;
   try{
-    const sl=ixSlug(n);
-    for(let d=d0;d<=d1;d++){const ds=ixDate(d);await IX.db.doc('nov/'+sl+'_'+ds).set({s:sl,n:n,d:ds,t:tp,note:note,at:Date.now()})}
-    toast('Novedad guardada ('+(d1-d0+1)+' día'+(d1>d0?'s':'')+').');$('ixNvN').value='';
-  }catch(er){banner('No se pudo guardar la novedad: '+esc((er&&er.message)||(er&&er.code)||'error desconocido')+'.',false)}
+    const nd=d1-d0+1;let n=0;
+    if(isM){
+      const k=sc==='o'?'':(sc==='l'?who:ixSlug(who));
+      for(let d=d0;d<=d1;d++){const ds=ixDate(d);await IX.db.doc('meta/'+sc+'_'+(k||'todos')+'_'+tp+'_'+ds).set({sc:sc,k:k,n:sc==='o'?'Todos':who,i:tp,d:ds,v:v,note:note,at:Date.now()});n++}
+    }else{
+      /* Excluir día / media jornada / sin gestión: se guarda por agente; un supervisor o toda la operación se expande a sus agentes */
+      const ags=ixAgents().map(a=>D.agents[a]).filter(nm=>sc==='o'||(sc==='l'&&leadOf[D.agents.indexOf(nm)]===who)||(sc==='a'&&nm===who));
+      if(ags.length*nd>80&&!confirm('Esto crea '+(ags.length*nd)+' novedades ('+ags.length+' agentes × '+nd+' día'+(nd>1?'s':'')+'). ¿Continuar?')){btn.disabled=false;return}
+      for(const nm of ags){const sl=ixSlug(nm);for(let d=d0;d<=d1;d++){const ds=ixDate(d);await IX.db.doc('nov/'+sl+'_'+ds).set({s:sl,n:nm,d:ds,t:tp,note:note,at:Date.now()});n++}}
+    }
+    toast('Ajuste guardado ('+n+' registro'+(n>1?'s':'')+').');$('ixNvN').value='';
+  }catch(er){banner('No se pudo guardar el ajuste: '+esc((er&&er.message)||(er&&er.code)||'error desconocido')+'.',false)}
   btn.disabled=false;
 });
 $('ixNvTbl').addEventListener('click',async e=>{
   const b=e.target.closest('.ix-nvx');if(!b||!IX.db)return;
-  try{await IX.db.doc('nov/'+b.dataset.id).delete();toast('Novedad quitada.')}catch(er){banner('No se pudo quitar: '+esc((er&&er.message)||'error')+'.',false)}
+  try{await IX.db.doc((b.dataset.col==='meta'?'meta/':'nov/')+b.dataset.id).delete();toast('Ajuste quitado.')}catch(er){banner('No se pudo quitar: '+esc((er&&er.message)||'error')+'.',false)}
 });
 $('ixUp').addEventListener('click',()=>{$('ixFile').value='';$('ixFile').click()});
 $('ixTpl').addEventListener('click',async()=>{
@@ -3532,6 +3577,8 @@ function ixLoadPub(){
     IX.adh.set(sl,m);
   });
   Object.keys(X.nov||{}).forEach(sl=>Object.keys(X.nov[sl]).forEach(d=>{const x=X.nov[sl][d];IX.nov.set(sl+'|'+d,x[0]);IX.novList.push({id:sl+'_'+d,s:sl,n:sl,d:d,t:x[0],note:x[1]||''})}));
+  const ml=[];Object.keys(X.meta||{}).forEach(sl=>(X.meta[sl]||[]).forEach(m=>ml.push({sc:m[0],k:m[1],i:m[2],d:m[3],v:m[4],note:m[5]||''})));
+  ixMetaLoad(ml);
   IX.pubLoaded=true;
 }
 /* Tarjeta "Mi Index" de la ficha del analista (solo Addi, solo si hay datos del Index) */
