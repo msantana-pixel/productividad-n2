@@ -545,7 +545,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 07/12 07:35 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 07/12 07:36 (copia guardada del 2026-12-07). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 07/12 08:03 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 07/12 08:05 (copia guardada del 2026-12-07). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3384,16 +3384,19 @@ function ixCsv(text){
 }
 function ixPDate(v){
   if(v instanceof Date&&!isNaN(v))return v.toISOString().slice(0,10);
-  const s=String(v==null?'':v).trim();let m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);
+  const s=String(v==null?'':v).trim();
+  if(/^\d{5}(\.\d+)?$/.test(s)&&+s>20000&&+s<80000)return new Date(Math.round((+s-25569)*86400000)).toISOString().slice(0,10);/* serial de Excel */
+  let m=s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);
   if(m){const y=+m[3]<100?2000+(+m[3]):+m[3];return y+'-'+p2(+m[2])+'-'+p2(+m[1])}
   m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[1]+'-'+m[2]+'-'+m[3]:null;
 }
 function ixPPct(v){
   if(v==null||v==='')return null;
-  if(typeof v==='number')return isFinite(v)?v:null;
+  if(typeof v==='number')return isFinite(v)?(Math.abs(v)<=1.5?v*100:v):null;/* celda numérica de Excel: 0,9983 = 99,83 % */
+  const hasP=String(v).indexOf('%')>=0;
   const s=String(v).replace('%','').replace(',','.').trim();
   if(!s||/nan|inf|^n\/?a$|^-+$/i.test(s))return null;
-  const n=parseFloat(s);return isFinite(n)?n:null;
+  const n=parseFloat(s);return isFinite(n)?(!hasP&&Math.abs(n)<=1.5?n*100:n):null;
 }
 async function ixReadFile(file){
   let grid;
@@ -3414,8 +3417,6 @@ async function ixReadFile(file){
     if(String(r[cA]).indexOf('%')>=0)pctSign=true;
     out.push({name:nm,date:dt,pct:ixPPct(r[cA]),raw:r[cA]});
   });
-  const mx=Math.max(0,...out.map(x=>x.pct==null?0:x.pct));
-  if(!pctSign&&mx>0&&mx<=1.5)out.forEach(x=>{if(x.pct!=null)x.pct*=100});
   const by=new Map(),unk=[];let ign=0,nan=0;
   out.forEach(x=>{
     const k=normN(x.name);
