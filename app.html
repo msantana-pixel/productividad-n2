@@ -457,7 +457,7 @@ tr.prrow{cursor:pointer}
     <button class="btn" id="btnMore" type="button" hidden style="margin-top:12px">Mostrar más</button>
   </div>
   <h2 class="section-title" id="t-linea">Evolución en el tiempo</h2>
-  <div class="card"><h3 id="glt">Ingresados, gestionados y resueltos</h3><p class="card-sub">Tendencia por periodo según el selector Agrupar por. Respeta los filtros de rango, equipo, agente y subcategoría.</p><div class="chart-box" style="height:320px"><canvas id="chLine"></canvas></div></div>
+  <div class="card"><h3 id="glt">Ingresados, resueltos y % de resolución</h3><p class="card-sub">Tendencia por periodo según el selector Agrupar por. La línea punteada (eje derecho) es el % de resueltos sobre ingresados del mismo periodo: puede pasar de 100 % cuando se resuelven casos de periodos anteriores. Respeta los filtros de rango, equipo, agente y subcategoría.</p><div class="chart-box" style="height:320px"><canvas id="chLine"></canvas></div></div>
   <h2 class="section-title" id="t-lineasub">Evolución por subcategoría</h2>
   <div class="card"><div class="bhead"><h3 id="slT">Ingresados por subcategoría</h3><div class="seg-toggle basis" data-b="subl" role="group" aria-label="Base de fechas"><button class="seg-btn" data-v="in" type="button">Por ingreso</button><button class="seg-btn" data-v="ge" type="button">Por gestión</button></div></div><p class="card-sub" id="slS">Casos por periodo (según Agrupar por) de las 6 subcategorías con más casos; el resto se agrupa en "Otras". Respeta los filtros de rango, equipo, agente y subcategoría.</p><div class="chart-box" style="height:340px"><canvas id="chSubLine"></canvas></div></div>
   <div style="margin-top:44px;padding-top:6px;border-top:2px solid var(--border-strong)"></div>
@@ -545,7 +545,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 07/12 12:01 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 07/12 12:03 (copia guardada del 2026-12-07). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 07/12 12:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 07/12 12:33 (copia guardada del 2026-12-07). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -1017,7 +1017,7 @@ function draw(id,labels,data,color,name){
 }
 function drawMulti(id,labels,series,totals){
   if(charts[id]){charts[id].destroy();charts[id]=null}
-  const total=series.reduce((a,s)=>a+s.data.reduce((x,y)=>x+y,0),0);
+  const total=series.filter(s=>!s.pct).reduce((a,s)=>a+s.data.reduce((x,y)=>x+y,0),0),hasPct=series.some(s=>s.pct);
   const box=$(id).parentNode;
   box.querySelectorAll('.empty').forEach(e=>e.remove());
   if(!labels.length||!total){$(id).style.display='none';box.insertAdjacentHTML('beforeend','<div class="empty">Sin casos en este rango.</div>');return}
@@ -1127,11 +1127,11 @@ function drawLine(id,labels,series){
   if(!labels.length||!total){$(id).style.display='none';box.insertAdjacentHTML('beforeend','<div class="empty">Sin casos en este rango.</div>');return}
   $(id).style.display='';
   const tc=css('--text-3'),gc=css('--border');
-  charts[id]=new Chart($(id),{type:'line',data:{labels:labels,datasets:series.map(s=>({label:s.name,data:s.data,borderColor:css(s.color),backgroundColor:css(s.color),borderWidth:2,tension:.25,pointRadius:labels.length>60?0:3,pointHoverRadius:5,fill:false}))},
+  charts[id]=new Chart($(id),{type:'line',data:{labels:labels,datasets:series.map(s=>({label:s.name,data:s.data,borderColor:css(s.color),backgroundColor:css(s.color),borderWidth:2,tension:.25,pointRadius:labels.length>60?0:3,pointHoverRadius:5,fill:false,spanGaps:!!s.pct,yAxisID:s.pct?'y2':'y',borderDash:s.pct?[6,4]:[]}))},
     options:{onClick:dateClick,responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:true,position:'top',align:'end',labels:{color:tc,boxWidth:10,boxHeight:10,font:{size:11}}},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+nf.format(c.parsed.y)+' casos'}}},
-      scales:{x:{ticks:{color:tc,maxRotation:0,autoSkip:true,font:{size:11}},grid:{display:false}},
-              y:{beginAtZero:true,ticks:{color:tc,precision:0,font:{size:11}},grid:{color:gc}}}}});
+      plugins:{legend:{display:true,position:'top',align:'end',labels:{color:tc,boxWidth:10,boxHeight:10,font:{size:11}}},tooltip:{callbacks:{label:c=>c.parsed.y==null?' '+c.dataset.label+': sin casos recibidos':(c.dataset.yAxisID==='y2'?' '+c.dataset.label+': '+c.parsed.y.toFixed(1).replace('.',',')+' %':' '+c.dataset.label+': '+nf.format(c.parsed.y)+' casos')}}},
+      scales:Object.assign({x:{ticks:{color:tc,maxRotation:0,autoSkip:true,font:{size:11}},grid:{display:false}},
+              y:{beginAtZero:true,ticks:{color:tc,precision:0,font:{size:11}},grid:{color:gc}}},hasPct?{y2:{position:'right',beginAtZero:true,suggestedMax:100,ticks:{color:tc,font:{size:11},callback:v=>v+' %'},grid:{drawOnChartArea:false},title:{display:true,text:'% resueltos / recibidos',color:tc,font:{size:11}}}}:{})}});
 }
 function drawSubLine(m,msg){
   const id='chSubLine';
@@ -1173,7 +1173,7 @@ function render(){
   kpis(m);
   draw('ch1',lab,m.recvB,'--blue','Ingresados');
   drawMulti('ch2',lab,scope==='all'?[{name:'Addi',data:m.mgdBA,color:'--blue'},{name:'Emtelco',data:m.mgdBE,color:'--orange'}]:(scope==='addi'?[{name:'Addi',data:m.mgdBA,color:'--blue'}]:[{name:'Emtelco',data:m.mgdBE,color:'--orange'}]),scope==='all'?m.mgdB:null);
-  drawLine('chLine',lab,[{name:'Ingresados',data:m.recvB,color:'--blue'},{name:'Gestionados',data:m.mgdB,color:'--orange'},{name:'Resueltos',data:m.resB,color:'--success'}]);
+  drawLine('chLine',lab,[{name:'Ingresados',data:m.recvB,color:'--blue'},{name:'Resueltos',data:m.resB,color:'--success'},{name:'% resueltos / recibidos',data:m.resB.map((v,i)=>m.recvB[i]>0?v/m.recvB[i]*100:null),color:'--orange',pct:true}]);
   stateTable(skm('status',m));statusCard(skm('status',m));
   aht(m);table(skm('agent',m));lastM=m;subRender();drawChips();
 }
