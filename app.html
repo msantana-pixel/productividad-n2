@@ -545,7 +545,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 08/12 10:02 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 08/12 10:03 (copia guardada del 2026-12-08). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 08/12 10:10 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 08/12 10:03 (copia guardada del 2026-12-08). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3304,16 +3304,17 @@ function ixRange(){let f=$('ixFrom').value||dataFirst,t=$('ixTo').value||dataLas
 function ixQ(idx,P){return idx==null?0:idx<P.c[0]?4:idx<P.c[1]?3:idx<P.c[2]?2:1}
 function ixBase(R,only){
   const ag=only!=null?[only]:ixAgents(),okS=new Set(ag),m=new Map();
-  const get=a=>{let o=m.get(a);if(!o){o={d:new Map(),res:[]};m.set(a,o)}return o};
+  const get=a=>{let o=m.get(a);if(!o){o={d:new Map(),dp:new Map(),res:[]};m.set(a,o)}return o};
   cases.forEach((c,i)=>{
-    let lastA=-1,lastTs=-1;
+    let lastA=-1,lastTs=-1;const mass=massOf(c);
     for(const t of c.t){
       const ts=t[0]*3600+OFF;
       if(c.r&&ts<=c.r&&ts>=lastTs){lastTs=ts;lastA=t[1]}
       if(ts<R.s||ts>=R.e||!okS.has(t[1]))continue;
       const o=get(t[1]),day=Math.floor((ts-OFF)/86400);let st=o.d.get(day);if(!st){st=new Set();o.d.set(day,st)}st.add(i);
+      if(!(mass&&massHours().has(t[0]))){let sp=o.dp.get(day);if(!sp){sp=new Set();o.dp.set(day,sp)}sp.add(i)}
     }
-    if(c.r&&c.r>=R.s&&c.r<R.e&&lastA>=0&&okS.has(lastA))get(lastA).res.push([Math.floor((c.r-OFF)/86400),resBiz(c)]);
+    if(c.r&&c.r>=R.s&&c.r<R.e&&lastA>=0&&okS.has(lastA))get(lastA).res.push([Math.floor((c.r-OFF)/86400),resBiz(c),mass?1:0]);
   });
   return{m:m,ag:ag};
 }
@@ -3341,7 +3342,7 @@ function ixCalc(B,a,d0,d1,P){
   const vals=[prod,ca,ct],parts=[0,1,2].filter(i=>vals[i]!=null),sw=parts.reduce((s,i)=>s+P.w[i],0);
   const idx=(prod!=null&&sw>0)?parts.reduce((s,i)=>s+P.w[i]*vals[i],0)/sw:null;
   const we=[0,1,2].map(i=>(vals[i]!=null&&sw>0)?P.w[i]/sw*100:null),pts=[0,1,2].map(i=>we[i]==null?null:we[i]/100*vals[i]);
-  return{a:a,name:name,lead:leadOf[a],days:days,gd:days?num/days:null,res:rr.length,rd:days?rr.length/days:null,gp:gp,rp:rp,prod:prod,adh:adh,nAdh:an,ca:ca,p80:p80,ct:ct,idx:idx,q:ixQ(idx,P),we:we,pts:pts,miss:[ca==null?'adherencia':'',ct==null?'resolution time':''].filter(Boolean),nNov:nNov,nMeta:nMeta,tEff:Teff,gMeta:days&&gG?gG/days:P.G,rMeta:days&&gR?gR/days:P.Rm,aMeta:an?ac&&as?as/ac*100:P.A:P.A};
+  return{a:a,name:name,lead:leadOf[a],days:days,gd:days?num/days:null,res:rr.length,rd:days?rr.length/days:null,gp:gp,rp:rp,prod:prod,adh:adh,nAdh:an,ca:ca,p80:p80,ct:ct,idx:idx,q:ixQ(idx,P),we:we,pts:pts,miss:[ca==null?'adherencia':'',ct==null?'resolution time':''].filter(Boolean),nNov:nNov,nMeta:nMeta,num:num,gG:gG,gR:gR,rr:rr,ac:ac,tS:tS,tN:tN,tEff:Teff,gMeta:days&&gG?gG/days:P.G,rMeta:days&&gR?gR/days:P.Rm,aMeta:an?ac&&as?as/ac*100:P.A:P.A};
 }
 function ixCompute(R,P){
   const B=ixBase(R),d0=ixDayIdx(R.f),d1=ixDayIdx(R.t),rows=[];
@@ -3659,6 +3660,120 @@ function pubIxBar(el){
   $('pixPreset').addEventListener('change',()=>{const r=presetRange($('pixPreset').value);if(!r)return;IX.pf={p:$('pixPreset').value,f:r[0],t:r[1]};$('pixFrom').value=r[0];$('pixTo').value=r[1];pubIxRender()});
   ['pixFrom','pixTo'].forEach(id=>$(id).addEventListener('change',()=>{IX.pf={p:'custom',f:$('pixFrom').value,t:$('pixTo').value};$('pixPreset').value='custom';pubIxRender()}));
 }
+/* ---- Calculadora de Index (solo versión pública): qué le falta al analista y qué pasaría con su ritmo ---- */
+const ixTodayIdx=()=>Math.floor((Date.now()/1000-OFF)/86400);
+function ixIdxOf(v,P){const ps=[0,1,2].filter(i=>v[i]!=null),sw=ps.reduce((s,i)=>s+P.w[i],0);return(v[0]!=null&&sw>0)?ps.reduce((s,i)=>s+P.w[i]*v[i],0)/sw:null}
+/* días hábiles que faltan (calendario colombiano) desde mañana hasta endIdx, con la meta de cada día */
+function ixProjSetup(a,P,endIdx){
+  const slug=ixSlug(D.agents[a]),fut=[];
+  for(let d=ixTodayIdx()+1;d<=endIdx;d++){if(!isBizDay(d))continue;const ds=ixDate(d);fut.push({ds:ds,g:ixGoal(a,slug,'g',ds,P.G),r:ixGoal(a,slug,'r',ds,P.Rm),a:ixGoal(a,slug,'a',ds,P.A),t:ixGoal(a,slug,'t',ds,P.T)})}
+  return fut;
+}
+/* ritmo actual del analista en el rango, sin contar los cierres masivos */
+function ixPace(B,a,R){
+  const d0=ixDayIdx(R.f),d1=Math.min(ixDayIdx(R.t),ixTodayIdx()),slug=ixSlug(D.agents[a]),o=B.m.get(a)||{d:new Map(),dp:new Map(),res:[]};
+  let days=0,g=0;
+  for(let d=d0;d<=d1;d++){const nv=IX.nov.get(slug+'|'+ixDate(d)),has=o.d.has(d),w=nv==='x'?0:nv==='m'?0.5:nv==='c'?1:(has?1:0);if(w>0){days+=w;if(has){const s=o.dp.get(d);g+=s?s.size:0}}}
+  const rs=o.res.filter(x=>x[0]>=d0&&x[0]<=d1&&!x[2]&&IX.nov.get(slug+'|'+ixDate(x[0]))!=='x').map(x=>x[1]);
+  const am=IX.adh.get(slug);let as=0,an=0;
+  if(am)am.forEach((v,ds)=>{const di=ixDayIdx(ds);if(di<d0||di>d1||v==null||IX.nov.get(slug+'|'+ds)==='x')return;as+=v;an++});
+  return{days:days,g:days?g/days:null,r:days?rs.length/days:null,adh:an?as/an:null,p80:rs.length?pct(rs,0.8):null};
+}
+/* Index al cabo de k días hábiles más con el ritmo pc={g,r,adh,T} (se suma a lo ya acumulado en el rango) */
+function ixProjIdx(r,fut,k,pc,P){
+  const cp=v=>v==null?null:Math.min(P.cap,v);
+  let gG=r.gG,gR=r.gR,ac=r.ac,tm=0;
+  for(let j=0;j<k;j++){gG+=fut[j].g;gR+=fut[j].r;ac+=pc.adh/fut[j].a*100;tm+=fut[j].t}
+  const nNew=Math.round(pc.r*k),num=r.num+pc.g*k;
+  const gp=gG?num/gG*100:null,rp=gR?(r.rr.length+nNew)/gR*100:null;
+  const prod=gp==null?null:(P.mix*cp(gp)+(100-P.mix)*cp(rp))/100;
+  const an=r.nAdh+k,ca=r.nAdh>0&&an?cp(ac/an):null;
+  const avgT=k?tm/k:P.T,tN=r.tN+nNew,Teff=tN?(r.tS+avgT*nNew)/tN:P.T;
+  const list=nNew?r.rr.concat(new Array(nNew).fill(pc.T)):r.rr;
+  const p80=list.length?pct(list,0.8):null,ct=p80==null?null:(p80<=0?P.cap:cp(Teff/p80*100));
+  return ixIdxOf([prod,ca,ct],P);
+}
+function ixSolveScale(r,fut,P,tg,base,T,adh){
+  const f=s=>{const v=ixProjIdx(r,fut,fut.length,{g:base.g*s,r:base.r*s,adh:adh,T:T},P);return v==null?-1:v};
+  if(f(4)<tg)return null;
+  let lo=0,hi=4;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(f(m)>=tg)hi=m;else lo=m}
+  return hi;
+}
+function ixSolveAdh(r,fut,P,tg,pc){
+  const f=x=>{const v=ixProjIdx(r,fut,fut.length,{g:pc.g,r:pc.r,adh:x,T:pc.T},P);return v==null?-1:v};
+  if(f(100)<tg)return null;if(f(0)>=tg)return 0;
+  let lo=0,hi=100;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(f(m)>=tg)hi=m;else lo=m}
+  return hi;
+}
+function ixCalcInit(a,R,P,B,r){
+  const el=$('pubIxCalc');if(!el)return;
+  const td=new Date(ixTodayIdx()*86400000),som=Math.round(Date.UTC(td.getUTCFullYear(),td.getUTCMonth(),1)/86400000),eom=Math.round(Date.UTC(td.getUTCFullYear(),td.getUTCMonth()+1,0)/86400000);
+  const fut=ixDayIdx(R.t)<som?[]:ixProjSetup(a,P,Math.max(ixDayIdx(R.t),eom)),pace=ixPace(B,a,R);
+  IX.cc={a:a,R:R,P:P,r:r,fut:fut,pace:pace};
+  const h0='<div class="card" id="ixCalcCard" style="margin-bottom:14px"><h3>Calculadora de Index</h3>';
+  if(!fut.length){el.innerHTML=h0+'<div class="empty">Este período ya terminó: elige un período que incluya el mes en curso (por ejemplo "Este mes") para usar la calculadora.</div></div>';return}
+  const cs=IX.cs||(IX.cs={}),t1=fut[0].ds,tE=fut[fut.length-1].ds,key=R.f+R.t;
+  if(!cs.end||cs.end<t1||cs.end>tE)cs.end=tE;
+  const g0=pace.g!=null?Math.round(pace.g):Math.round(P.G),r0=pace.r!=null?Math.round(pace.r):Math.round(P.Rm);
+  if(cs.R!==key){
+    cs.tgt=String(Math.max(1,(r.q||4)-1));
+    cs.adh1=Math.min(100,Math.round(Math.max(pace.adh||0,P.A)*10)/10);
+    cs.g=g0;cs.rr=r0;cs.adh2=Math.min(100,Math.round((pace.adh!=null?pace.adh:P.A)*10)/10);cs.T=Math.max(1,Math.round(pace.p80!=null?pace.p80:P.T));
+  }
+  cs.R=key;
+  const nf1=v=>ixFn(v,1),sl=(id,l,min,max,st,v)=>'<div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary)"><span>'+l+'</span><b id="'+id+'v" style="color:var(--text-primary);font-weight:500">'+v+'</b></div><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+st+'" value="'+v+'" style="width:100%"></div>';
+  el.innerHTML=h0+
+    '<p class="card-sub">Con el período que elegiste arriba. Tu ritmo actual (sin contar los cierres masivos): '+(pace.g==null?'sin gestiones todavía':nf1(pace.g)+' gestionados y '+nf1(pace.r)+' resueltos al día'+(pace.adh!=null?', adherencia '+nf1(pace.adh)+' %':'')+(pace.p80!=null?', P80 de '+nf1(pace.p80)+' días':''))+'. Faltan <b>'+fut.length+' día'+(fut.length===1?'':'s')+' hábil'+(fut.length===1?'':'es')+'</b> (sin festivos) hasta el '+ixFd(tE)+'.</p>'+
+    '<h4 style="margin:14px 0 8px;font-size:14px">1 · Yo defino la meta</h4>'+
+    '<div class="filterbar"><div class="field"><label for="ixcT">Quiero llegar a</label><select id="ixcT"><option value="3">Q3 · '+P.c[0]+' %</option><option value="2">Q2 · '+P.c[1]+' %</option><option value="1">Q1 · '+P.c[2]+' %</option></select></div>'+
+    '<div class="field"><label for="ixcE">Para el</label><input type="date" id="ixcE" min="'+t1+'" max="'+tE+'" value="'+cs.end+'"></div>'+
+    '<div class="field"><label for="ixcA">Adherencia que mantendré (%)</label><input type="number" id="ixcA" min="0" max="100" step="0.1" value="'+cs.adh1+'" style="width:110px"></div></div>'+
+    '<div id="ixcO1" style="margin-top:12px"></div>'+
+    '<h4 style="margin:20px 0 8px;font-size:14px">2 · Qué pasaría si mantengo este ritmo</h4>'+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 18px">'+sl('ixcG','Gestionados / día',0,Math.max(100,Math.round(P.G*2),g0*2),1,cs.g)+sl('ixcR','Resueltos / día',0,Math.max(40,Math.round(P.Rm*2),r0*2),1,cs.rr)+sl('ixcA2','Adherencia (%)',70,100,0.5,cs.adh2)+sl('ixcT2','P80 de los casos que resuelva (días)',1,Math.max(30,cs.T*2),1,cs.T)+'</div>'+
+    '<div id="ixcO2" style="margin-top:12px"></div>'+
+    '<p class="card-sub" style="margin-top:14px">Es una estimación: supone que trabajas todos los días hábiles que quedan y que lo ya acumulado en el período se mantiene. Las metas y los pesos son los del Index. El resolution time depende de la edad de los casos que te toquen.</p></div>';
+  $('ixcT').value=cs.tgt;ixCalcUpdate();
+}
+function ixCalcUpdate(){
+  const C=IX.cc;if(!C||!$('ixcT'))return;
+  const cs=IX.cs,a=C.a,R=C.R,P=C.P,r=C.r,pace=C.pace,fut=C.fut;
+  cs.tgt=$('ixcT').value;cs.end=$('ixcE').value||cs.end;cs.adh1=Math.max(0,Math.min(100,parseFloat($('ixcA').value)||0));
+  cs.g=+$('ixcG').value;cs.rr=+$('ixcR').value;cs.adh2=+$('ixcA2').value;cs.T=+$('ixcT2').value;
+  ['ixcG','ixcR','ixcA2','ixcT2'].forEach(id=>{$(id+'v').textContent=ixFn(+$(id).value,id==='ixcA2'?1:0)});
+  const f1=ixFn,thr={3:P.c[0],2:P.c[1],1:P.c[2]};
+  const fut1=fut.filter(x=>x.ds<=cs.end),tg=thr[cs.tgt],o1=$('ixcO1');
+  const base={g:Math.max(pace.g||0,P.G*0.2),r:Math.max(pace.r||0,P.Rm*0.2)},pc0={g:pace.g||0,r:pace.r||0};
+  if(!fut1.length){o1.innerHTML='<div class="empty">Elige una fecha desde mañana.</div>'}
+  else if(r.idx!=null&&r.idx>=tg){o1.innerHTML='<div class="kpi-card" style="max-width:520px"><div class="kpi-label">Ya estás ahí</div><div class="kpi-value c-success">'+ixFp(r.idx)+'</div><div class="kpi-sub">Hoy tu Index es '+ixFp(r.idx)+' ('+ixBadge(r.q)+'), por encima de la meta de '+tg+' %. Usa el punto 2 para ver si lo sostienes.</div></div>'}
+  else{
+    const cur=pace.p80!=null?Math.round(pace.p80*10)/10:(r.p80!=null?Math.round(r.p80*10)/10:P.T),opts=[{T:cur,l:'Mantener mi P80 actual'}];
+    [[P.T,'Llegar a la meta de P80'],[Math.max(1,Math.round(P.T*0.75)),'Más exigente que la meta']].forEach(x=>{if(x[0]<opts[opts.length-1].T-0.05)opts.push({T:x[0],l:x[1]})});
+    const rows=opts.map(op=>{
+      const s=ixSolveScale(r,fut1,P,tg,base,op.T,cs.adh1),ma=r.nAdh>0?ixSolveAdh(r,fut1,P,tg,{g:pc0.g,r:pc0.r,T:op.T}):null;
+      return '<tr><td>'+op.l+'</td><td class="num"><b>'+f1(op.T,1)+'</b></td>'+(s==null?'<td colspan="2" style="color:var(--critical)">No alcanza en este plazo con estos supuestos</td>':'<td class="num"><b>'+f1(base.g*s,0)+'</b></td><td class="num"><b>'+f1(base.r*s,0)+'</b></td>')+'<td class="num">'+(r.nAdh===0?'—':ma==null?'No alcanza solo con adherencia':f1(ma,1)+' %')+'</td></tr>';
+    }).join('');
+    const mx={g:Math.max(pace.g||0,P.G*1.2),r:Math.max(pace.r||0,P.Rm*1.2)},Tm=opts[opts.length-1].T;
+    let kd=null;for(let k=1;k<=fut1.length;k++){const v=ixProjIdx(r,fut1,k,{g:mx.g,r:mx.r,adh:Math.max(cs.adh1,P.A),T:Tm},P);if(v!=null&&v>=tg){kd=k;break}}
+    o1.innerHTML='<div class="kpi-grid" style="margin-bottom:10px">'+
+      '<div class="kpi-card"><div class="kpi-label">Te faltan</div><div class="kpi-value">'+(r.idx==null?'—':f1(tg-r.idx,1)+' pts')+'</div><div class="kpi-sub">Hoy '+ixFp(r.idx)+' · meta '+tg+' % al '+ixFd(cs.end)+'</div></div>'+
+      '<div class="kpi-card"><div class="kpi-label">Días hábiles disponibles</div><div class="kpi-value">'+fut1.length+'</div><div class="kpi-sub">Hasta el '+ixFd(fut1[fut1.length-1].ds)+'</div></div>'+
+      '<div class="kpi-card"><div class="kpi-label">Lo más pronto posible</div><div class="kpi-value">'+(kd==null?'—':kd+' día'+(kd===1?'':'s'))+'</div><div class="kpi-sub">'+(kd==null?'No alcanzas la meta en este plazo ni dando el máximo':'Dando el máximo ('+f1(mx.g,0)+' gestionados y '+f1(mx.r,0)+' resueltos al día), el '+ixFd(fut1[kd-1].ds))+'</div></div></div>'+
+      '<div class="table-scroll"><table><thead><tr><th>Opción de resolution time</th><th class="num">P80 objetivo (días)</th><th class="num">Gestionados / día</th><th class="num">Resueltos / día</th><th class="num">Adherencia mínima si mantienes tu ritmo</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      '<p class="card-sub" style="margin-top:8px">Ritmo necesario con una adherencia de '+f1(cs.adh1,1)+' %, manteniendo la proporción entre gestionados y resueltos que llevas. Hoy llevas '+(pace.g==null?'—':f1(pace.g,0))+' gestionados y '+(pace.r==null?'—':f1(pace.r,0))+' resueltos al día.</p>';
+  }
+  const o2=$('ixcO2'),pcm={g:cs.g,r:cs.rr,adh:cs.adh2,T:cs.T},idxs=[];
+  for(let k=1;k<=fut.length;k++)idxs.push(ixProjIdx(r,fut,k,pcm,P));
+  const fin=idxs[idxs.length-1],qf=fin==null?0:ixQ(fin,P);
+  const when=q=>{for(let k=0;k<idxs.length;k++)if(idxs[k]!=null&&idxs[k]>=thr[q])return fut[k].ds;return null};
+  const lines=[3,2,1].map(q=>{const d=when(q);return 'Q'+q+' ('+thr[q]+' %): '+(d?(r.idx!=null&&r.idx>=thr[q]?'ya lo tienes':'desde el '+ixFd(d)):'no lo alcanzas en este plazo')}).join(' · ');
+  const nxt=qf>1?thr[qf-1]:null;
+  o2.innerHTML='<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div><div style="font-size:12px;color:var(--text-secondary)">Index proyectado al '+ixFd(fut[fut.length-1].ds)+'</div><div style="font-size:24px;font-weight:500">'+ixFp(fin)+'</div></div>'+ixBadge(qf)+'<div style="font-size:13px;color:var(--text-secondary);flex:1;min-width:220px">'+lines+(nxt!=null&&fin!=null?'<br>Para el siguiente cuartil te faltarían '+ixFn(nxt-fin,1)+' puntos.':'')+'</div></div>'+
+    '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:12px;align-items:center"><span style="font-size:12px;color:var(--text-secondary);margin-right:4px">Cuartil por día</span>'+idxs.map((v,k)=>{const q=v==null?0:ixQ(v,P);return '<span class="ixq ixq'+q+'" style="min-width:0;padding:2px 6px;font-size:10.5px" title="'+esc(ixFd(fut[k].ds)+' · '+(v==null?'sin dato':ixFp(v)))+'">'+fut[k].ds.slice(8)+'/'+fut[k].ds.slice(5,7)+' · '+(q?'Q'+q:'–')+'</span>'}).join('')+'</div>';
+}
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#ixCalcCard'))ixCalcUpdate()});
+document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#ixCalcCard'))ixCalcUpdate()});
+
 function pubIxRender(){
   const el0=$('pubIx');if(!el0)return;
   if(!window.__PUB||!window.__IXDATA||pr.fa==null){el0.innerHTML='';return}
@@ -3681,8 +3796,9 @@ function pubIxRender(){
       kc('Resolution time · '+P.w[2]+' %',r.p80==null?'—':ixFn(r.p80)+' días','','P80 en días hábiles · cumplimiento '+ixFp(r.ct)+' de la meta de '+ixFn(r.tEff,1)+' · '+r.res+' caso'+(r.res===1?'':'s')+' resuelto'+(r.res===1?'':'s'),pt(2))+
     '</div>'+
     '<div class="card-head-row" style="margin:16px 0 8px"><p class="card-sub" style="margin:0">Cómo evoluciona tu Index. El cuartil de cada punto va debajo de la gráfica.</p><div class="seg-toggle" id="pubIxMode" role="group" aria-label="Evolución"><button class="seg-btn'+(IX.pubMode==='d'?' active':'')+'" data-m="d" type="button">Acumulado por día</button><button class="seg-btn'+(IX.pubMode==='s'?' active':'')+'" data-m="s" type="button">Por semana</button></div></div>'+
-    '<div class="chart-box" style="height:260px"><canvas id="pubIxCh"></canvas></div><div id="pubIxStrip" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:10px"></div></div>';
+    '<div class="chart-box" style="height:260px"><canvas id="pubIxCh"></canvas></div><div id="pubIxStrip" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:10px"></div></div><div id="pubIxCalc"></div>';
   ixEvoDraw('pubIxCh','pubIxStrip',a,R,P,IX.pubMode,B);
+  ixCalcInit(a,R,P,B,r);
 }
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#pubIxMode .seg-btn');if(!b)return;IX.pubMode=b.dataset.m;pubIxRender()});
 
