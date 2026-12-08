@@ -458,6 +458,7 @@ tr.prrow{cursor:pointer}
       <div class="det-count" id="detCount"></div>
       <button class="btn" id="btnDetXls" type="button" title="Descarga todos los casos que cumplen los filtros actuales (no solo los 100 visibles)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg><span>Descargar Excel</span></button>
       <button class="btn btn-primary" id="btnReasig" type="button" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span id="btnReasigN">Reasignar casos</span></button>
+      <button class="btn" id="btnImp" type="button" hidden title="Sube un Excel o CSV con dos columnas: Caso y Agente (a quién asignarlo). No cambia la tabla"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 21h14"/></svg><span>Importar casos</span></button><input type="file" id="rsFile" accept=".xlsx,.csv,text/csv" hidden>
       <div class="field"><span class="lbl">Vista</span><div class="seg-toggle" id="detMode" role="group" aria-label="Vista del detalle"><button class="seg-btn active" data-m="all" type="button">Total</button><button class="seg-btn" data-m="seg" type="button" id="detModeSeg">Con seguimiento</button></div></div>
       <div class="seg-toggle basis" data-b="det" role="group" aria-label="Base de fechas"><button class="seg-btn" data-v="in" type="button">Por ingreso</button><button class="seg-btn" data-v="ge" type="button">Por gestión</button></div>
     </div>
@@ -558,7 +559,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 08/12 11:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 08/12 11:33 (copia guardada del 2026-12-08). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 08/12 12:04 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 08/12 12:03 (copia guardada del 2026-12-08). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -2748,37 +2749,40 @@ function rsElig(rows){
 function rsBtn(){
   const b=$('btnReasig');if(!b)return;
   const allowed=RS.allowed||window.__RSFORCE;
-  b.hidden=!allowed;$('rsCard').hidden=!allowed;
+  b.hidden=!allowed;$('rsCard').hidden=!allowed;if($('btnImp'))$('btnImp').hidden=!allowed;
   if(!allowed)return;
   const n=RS.cur?RS.cur.ok.length:0;
   $('btnReasigN').textContent=n?'Reasignar '+nf.format(n)+' caso'+(n===1?'':'s'):'Reasignar casos';
   b.title=n?'Reactiva en la bandeja de su analista los '+nf.format(n)+' casos que muestra la tabla con los filtros actuales':'No hay casos elegibles con los filtros actuales';
 }
-function rsOpen(){
-  const C=RS.cur;if(!C)return;
+function rsOpen(src,imp){
+  const C=(src&&src.ok)?src:RS.cur;if(!C)return;RS.sel=C;RS.imp=imp||null;
   const by=new Map();C.ok.forEach(o=>by.set(o.ag,(by.get(o.ag)||0)+1));
   const ags=Array.from(by.keys()).sort((a,b)=>by.get(b)-by.get(a)||a.localeCompare(b,'es'));
   const om=[];if(C.no.res)om.push(nf.format(C.no.res)+' resueltos');if(C.no.sinag)om.push(nf.format(C.no.sinag)+' sin analista');if(C.no.sinwi)om.push(nf.format(C.no.sinwi)+' sin work item');
-  const fl=dfDescribe(),big=C.ok.length>500;
-  $('rsBody').innerHTML='<p style="margin:0 0 8px"><b>'+nf.format(C.ok.length)+' caso'+(C.ok.length===1?'':'s')+'</b> de '+nf.format(ags.length)+' analista'+(ags.length===1?'':'s')+'. Cada caso se reactiva en la bandeja de su analista actual (desconectar y volver a alertar).'+(om.length?' No se incluyen: '+om.join(', ')+'.':'')+' Al ejecutar también se omiten los que ya estén activos con su analista.</p>'+
+  const fl=imp?["Importado de "+imp.file+" ("+nf.format(imp.total)+" casos en el archivo)"]:dfDescribe(),big=C.ok.length>500;
+  const uaHtml=imp&&imp.ua&&imp.ua.length?'<div style="border:1px solid var(--critical);background:rgba(220,38,38,.08);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:12.5px"><b style="color:var(--critical)">'+nf.format(imp.ua.length)+' fila'+(imp.ua.length===1?'':'s')+' con agente no reconocido (NO se reasignar'+(imp.ua.length===1?'á':'án')+'):</b><div class="mono" style="max-height:110px;overflow:auto;margin-top:4px;word-break:break-all">'+imp.ua.slice(0,60).map(esc).join('<br>')+(imp.ua.length>60?'<br>+'+(imp.ua.length-60)+' más':'')+'</div></div>':'';
+  const chgHtml=imp?'<p style="margin:0 0 8px;font-size:12.5px">'+nf.format(imp.chg)+' de los casos del archivo cambian de analista; el resto se reactiva con el mismo.</p>':'';
+  const impHtml=imp&&imp.nf.length?"<div style=\"border:1px solid var(--critical);background:rgba(220,38,38,.08);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:12.5px\"><b style=\"color:var(--critical)\">"+nf.format(imp.nf.length)+" caso"+(imp.nf.length===1?"":"s")+" del archivo no está"+(imp.nf.length===1?"":"n")+" en la tabla de Detalle por caso y NO se reasignará"+(imp.nf.length===1?"":"n")+":</b><div class=\"mono\" style=\"max-height:110px;overflow:auto;margin-top:4px;word-break:break-all\">"+imp.nf.slice(0,60).map(esc).join("<br>")+(imp.nf.length>60?"<br>+"+(imp.nf.length-60)+" más":"")+"</div></div>":"";
+  $('rsBody').innerHTML='<p style="margin:0 0 8px"><b>'+nf.format(C.ok.length)+' caso'+(C.ok.length===1?'':'s')+'</b> de '+nf.format(ags.length)+' analista'+(ags.length===1?'':'s')+'. '+(imp?'Cada caso se asigna al analista indicado en el archivo (se desconecta si hace falta y se le alerta).':'Cada caso se reactiva en la bandeja de su analista actual (desconectar y volver a alertar).')+''+(om.length?' No se incluyen: '+om.join(', ')+'.':'')+' Al ejecutar también se omiten los que ya estén activos con su analista.</p>'+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+ags.slice(0,40).map(a=>'<span class="dchip" style="background:var(--surface-2,rgba(127,127,127,.12));color:var(--text-1)">'+esc(a)+' · '+by.get(a)+'</span>').join('')+(ags.length>40?'<span class="dchip">+'+(ags.length-40)+' más</span>':'')+'</div>'+
-    '<p style="margin:0 0 4px;font-size:12px;color:var(--text-3)">Filtros aplicados</p><div style="font-size:12.5px;margin-bottom:10px">'+(fl.length?fl.map(x=>'· '+esc(x)).join('<br>'):'· Ninguno (todos los casos de la tabla)')+'</div>'+
-    (big?'<p style="margin:0;color:var(--critical);font-weight:600">Son más de 500 casos. Aplica más filtros: el máximo por lote es 500.</p>':'<p style="margin:0;font-size:12px;color:var(--text-3)">Se guarda el lote y Claude lo ejecuta en Genesys. Verás el resultado en la columna Reasignación.</p>');
+    impHtml+uaHtml+chgHtml+'<p style="margin:0 0 4px;font-size:12px;color:var(--text-3)">'+(imp?'Origen':'Filtros aplicados')+'</p><div style="font-size:12.5px;margin-bottom:10px">'+(fl.length?fl.map(x=>'· '+esc(x)).join('<br>'):'· Ninguno (todos los casos de la tabla)')+'</div>'+
+    (big?'<p style="margin:0;color:var(--critical);font-weight:600">Son más de 500 casos. Aplica más filtros: el máximo por lote es 500.</p>':'<p style="margin:0;font-size:12px;color:var(--text-3)">Se guarda el lote y queda pendiente de ejecución en Genesys. Verás el resultado en la columna Reasignación.</p>');
   $('rsYes').hidden=big||!C.ok.length;$('rsYes').textContent='Reasignar '+nf.format(C.ok.length);$('rsYes').disabled=false;
   $('rsMod').hidden=false;
 }
 async function rsSend(){
-  const C=RS.cur;if(!C||RS.sending)return;
+  const C=RS.sel||RS.cur;if(!C||RS.sending)return;
   if(!db){toast('La base de datos no está disponible en esta vista.');return}
   RS.sending=true;$('rsYes').disabled=true;
-  const id='L'+Date.now(),items=C.ok.map(o=>[String(cases[o.ci].w),o.k,o.ag]);
+  const id='L'+Date.now(),items=C.ok.map(o=>RS.imp?[String(cases[o.ci].w),o.k,o.ag,'reasignar']:[String(cases[o.ci].w),o.k,o.ag]);
   try{
-    await db.doc('lotes/'+id).set({id:id,at:Date.now(),by:RS.id||'',n:items.length,estado:'pendiente',filtros:dfDescribe(),items:items});
+    await db.doc('lotes/'+id).set({id:id,at:Date.now(),by:RS.id||'',n:items.length,estado:'pendiente',filtros:RS.imp?["Importado de "+RS.imp.file+" ("+RS.imp.total+" casos en el archivo; "+RS.imp.nf.length+" no estaban en la tabla, "+(RS.imp.ua?RS.imp.ua.length:0)+" con agente no reconocido)"]:dfDescribe(),origen:RS.imp?'importacion':'tabla',items:items});
   }catch(er){RS.sending=false;$('rsYes').disabled=false;banner('No se pudo guardar el lote: '+esc((er&&er.message)||(er&&er.code)||'error desconocido')+'.',false);return}
   let sent=false;
-  if(cm){try{if(await cm.canSendToClaude()==='available'){const anchor=await cm.anchorFor($('btnReasig'));await cm.sendToClaude({anchor:anchor,text:'REASIGNAR_LOTE '+id+': ejecuta el lote de reasignación '+id+' ('+items.length+' casos) con scripts/n2-marketplace/reasignar-lote.js (org sas) y guarda el resultado en lotes/'+id+'.'});sent=true}}catch(e){}}
+  if(cm&&RS.owner){try{if(await cm.canSendToClaude()==='available'){const anchor=await cm.anchorFor($('btnReasig'));await cm.sendToClaude({anchor:anchor,text:'REASIGNAR_LOTE '+id+': ejecuta el lote de reasignación '+id+' ('+items.length+' casos) con scripts/n2-marketplace/reasignar-lote.js (org sas) y guarda el resultado en lotes/'+id+'.'});sent=true}}catch(e){}}
   RS.sending=false;$('rsMod').hidden=true;
-  banner(sent?'Lote '+id+' guardado ('+nf.format(items.length)+' casos) y enviado a Claude para ejecutarlo en Genesys. Verás el resultado en la columna Reasignación.':'Lote '+id+' guardado ('+nf.format(items.length)+' casos) como pendiente. Pídele a Claude en el chat: <code>Ejecuta el lote '+id+'</code>',false);
+  banner(sent?'Lote '+id+' guardado ('+nf.format(items.length)+' casos) y enviado a Claude para ejecutarlo en Genesys. Verás el resultado en la columna Reasignación.':'Lote '+id+' guardado ('+nf.format(items.length)+' casos). Queda pendiente de ejecución; el resultado aparecerá en la columna Reasignación.',false);
 }
 function rsIndex(){
   const m=new Map();
@@ -2809,7 +2813,7 @@ function rsAccess(){
   claude.use('user').then(async u=>{
     const hint=$('rsHint');
     if(!u){hint.hidden=false;hint.textContent='Reasignación: esta vista no expone tu usuario; ábrelo desde claude.ai.';return}
-    const m=await u.me();RS.id=m.id||'';
+    const m=await u.me();RS.id=m.id||'';RS.owner=!!m.isOwner;
     RS.allowed=!!m.isOwner||RS_IDS.indexOf(m.id)>=0||(!!m.email&&RS_OK.indexOf(String(m.email).toLowerCase())>=0);
     rsBtn();
     if(RS.allowed){hint.hidden=true;let n=0;const t=setInterval(()=>{if(db){clearInterval(t);rsWatch()}else if(++n>80)clearInterval(t)},500);return}
@@ -2820,6 +2824,39 @@ function rsAccess(){
   }).catch(()=>{});
 }
 rsAccess();
+async function rsImport(file){
+  let grid;
+  if(/\.xlsx?$/i.test(file.name)){
+    if(typeof ExcelJS==='undefined')throw new Error('No cargó la librería de Excel. Recarga la página o usa el CSV.');
+    const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());
+    const ws=wb.worksheets[0];grid=[];ws.eachRow({includeEmpty:false},r=>{grid.push(r.values.slice(1).map(c=>c&&typeof c==='object'&&!(c instanceof Date)?(c.result!=null?c.result:(c.text||'')):c))});
+  }else grid=ixCsv(await file.text());
+  if(grid.length<2)throw new Error('El archivo no tiene filas.');
+  const hd=grid[0].map(x=>normN(x==null?'':x));
+  let cc=hd.findIndex(x=>x==='caso');if(cc<0)cc=hd.findIndex(x=>x.indexOf('caso')===0);
+  let ca=hd.findIndex(x=>x==='agente');if(ca<0)ca=hd.findIndex(x=>x.indexOf('agente')===0);
+  if(cc<0)throw new Error('No encontré la columna "Caso" en el archivo.');
+  if(ca<0)throw new Error('No encontré la columna "Agente" (el analista al que se le debe asignar el caso).');
+  const idx=new Map();cases.forEach((c,i)=>idx.set(String(c.k),i));
+  const ag=new Map();D.agents.forEach((n,i)=>ag.set(normN(n),i));
+  const seen=new Set(),rows=[],nf2=[],ua=[],bad=[];let total=0,chg=0;
+  grid.slice(1).forEach(r=>{
+    const v=r[cc];if(v==null||String(v).trim()==='')return;
+    const s=typeof v==='number'?String(v):String(v).trim();total++;
+    if(!/^\d{20,}$/.test(s)){bad.push(s);return}
+    if(seen.has(s)){total--;return}seen.add(s);
+    const i=idx.get(s);if(i==null){nf2.push(s);return}
+    const nm=String(r[ca]==null?'':r[ca]).trim(),ai=ag.get(normN(nm));
+    if(!nm||ai==null){ua.push(s+' → '+(nm||'(sin agente)'));return}
+    const c=cases[i];if(c.a!==ai)chg++;
+    rows.push({ci:i,k:c.k,ag:D.agents[ai]});
+  });
+  if(!total)throw new Error('La columna Caso está vacía.');
+  if(!rows.length&&!nf2.length&&!ua.length&&!bad.length)throw new Error('No hay casos para reasignar en el archivo.');
+  const ok=[],no={res:0,sinag:0,sinwi:0};
+  rows.forEach(o=>{const c=cases[o.ci];if(c.r){no.res++;return}if(!c.w){no.sinwi++;return}ok.push(o)});
+  rsOpen({ok:ok,no:no,total:rows.length},{file:file.name,total:total,nf:nf2.concat(bad.map(b=>b+' (no es un número de caso)')),ua:ua,chg:chg});
+}
 function renderDetail(){
   const m=lastM;if(!m)return;
   const q=detQ.trim().toLowerCase(),HP=hcPar();
@@ -2842,7 +2879,9 @@ function renderDetail(){
     shown.map(o=>'<tr><td class="mono">'+esc(o.k)+'</td><td class="mono">'+o.age+'</td>'+vcell(o)+'<td class="mono">'+(o.gl?fmtHr(o.gl):'—')+'</td><td>'+gbHtml(o.gb)+'</td><td class="mono">'+(esc(o.sid)||'—')+'</td><td class="mono">'+(esc(o.cid)||'—')+'</td>'+xc('agent',cases[o.ci].a>=0?cases[o.ci].a:null,esc(o.ag))+xc('scope',o.eq==='Addi'?'addi':(o.eq==='Emtelco'?'emt':null),o.eq)+xc('lead',o.ld==='—'?null:o.ld,esc(o.ld))+xc('status',o.st,esc(o.st))+'<td class="mono">'+fmtTs(o.cr)+'</td><td class="mono">'+(o.cl?fmtTs(o.cl):'—')+'</td>'+xc('sub',o.sub||null,esc(o.sub)||'—')+xc('ally',o.ally||null,esc(o.ally)||'—','mono')+'<td>'+ixCell(o)+'</td><td>'+(o.wid?glink(o.wid,'Abrir'):'—')+'</td>'+(o.sg?'<td>'+esc((SEG_EST[o.sg.est]||[o.sg.est])[0])+'</td><td class="mono">'+segTp(o.sg.t1,o.sg.k1)+'</td><td class="mono">'+segTp(o.sg.t2,o.sg.k2)+'</td><td class="mono">'+(o.sg.sms?o.sg.sms+(o.sg.ts?' · '+fmtTs(o.sg.ts):''):'—')+'</td><td class="mono">'+(o.sg.tr?fmtTs(o.sg.tr):'—')+'</td><td class="mono">'+(o.sg.td?fmtTs(o.sg.td):'—')+'</td><td>'+o.gt+'</td><td>'+(o.sg.al.length?esc(o.sg.al.join(' | ')):'—')+'</td>':'<td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>')+'<td>'+esc(o.rsg)+'</td></tr>').join('')+'</tbody>';
   $('btnMore').hidden=rows.length<=shown.length;
 }
-$('btnReasig').addEventListener('click',rsOpen);
+$('btnReasig').addEventListener('click',()=>rsOpen());
+$('btnImp').addEventListener('click',()=>{$('rsFile').value='';$('rsFile').click()});
+$('rsFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{await rsImport(f)}catch(er){banner('No se pudo leer el archivo: '+esc((er&&er.message)||'error')+'.',false)}});
 $('rsNo').addEventListener('click',()=>{$('rsMod').hidden=true});
 $('rsYes').addEventListener('click',rsSend);
 
