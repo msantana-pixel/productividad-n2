@@ -465,6 +465,7 @@ tr.prrow{cursor:pointer}
     <p class="card-sub" id="detS">Casos gestionados en el rango (que un agente trabajó), sin importar cuándo se crearon, del gestionado más recientemente al más antiguo. Respeta el filtro de equipo y de agente. Contiene cédulas de clientes: no compartas esta página.</p>
     <div class="table-scroll tl" style="max-height:560px"><table id="tblDet"></table></div>
     <button class="btn" id="btnMore" type="button" hidden style="margin-top:12px">Mostrar más</button>
+    <p id="rsHint" class="card-sub" hidden style="margin-top:12px"></p>
     <div id="rsCard" hidden style="margin-top:16px"><h3 style="margin:0 0 6px">Lotes de reasignación</h3><p class="card-sub">Cada lote guarda los casos que mostraba la tabla con los filtros activos. Solo el dueño y las personas autorizadas ven el botón.</p><div class="table-scroll" style="max-height:260px"><div id="rsList"></div></div></div>
     <div id="rsMod" hidden role="dialog" aria-modal="true" aria-label="Confirmar reasignación"><div class="rsbox"><h4>Confirmar reasignación</h4><div id="rsBody"></div><div class="rsact"><button class="btn" id="rsNo" type="button">Cancelar</button><button class="btn btn-primary" id="rsYes" type="button">Reasignar</button></div></div></div>
   </div>
@@ -557,7 +558,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 08/12 11:04 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 08/12 11:03 (copia guardada del 2026-12-08). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 08/12 11:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 08/12 11:33 (copia guardada del 2026-12-08). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -2802,14 +2803,23 @@ function rsWatch(){
     rsIndex();rsRenderLotes();clearTimeout(tm);tm=setTimeout(()=>{if(lastM)renderDetail()},300);
   },()=>{})}catch(e){}
 }
-if(window.claude&&claude.use){
+const RS_IDS=['u_4Ij04ovnDoSF8IIazFIL5A'];/* dverano */
+function rsAccess(){
+  if(!(window.claude&&claude.use))return;
   claude.use('user').then(async u=>{
-    if(!u)return;const m=await u.me();RS.id=m.id||'';
-    RS.allowed=!!m.isOwner||(!!m.email&&RS_OK.indexOf(String(m.email).toLowerCase())>=0);
+    const hint=$('rsHint');
+    if(!u){hint.hidden=false;hint.textContent='Reasignación: esta vista no expone tu usuario; ábrelo desde claude.ai.';return}
+    const m=await u.me();RS.id=m.id||'';
+    RS.allowed=!!m.isOwner||RS_IDS.indexOf(m.id)>=0||(!!m.email&&RS_OK.indexOf(String(m.email).toLowerCase())>=0);
     rsBtn();
-    if(RS.allowed){let n=0;const t=setInterval(()=>{if(db){clearInterval(t);rsWatch()}else if(++n>80)clearInterval(t)},500)}
+    if(RS.allowed){hint.hidden=true;let n=0;const t=setInterval(()=>{if(db){clearInterval(t);rsWatch()}else if(++n>80)clearInterval(t)},500);return}
+    let w=0;const tw=setInterval(()=>{if(db&&RS.id){clearInterval(tw);try{db.doc('accesos/'+RS.id).set({id:RS.id,email:m.email||'',at:Date.now()})}catch(e){}}else if(++w>60)clearInterval(tw)},500);
+    hint.hidden=false;
+    hint.innerHTML=m.email?'Reasignación: tu cuenta ('+esc(m.email)+') no está autorizada para reasignar.':'Reasignación: falta el permiso para leer tu correo. <button class="btn" id="rsPerm" type="button">Activar permiso</button>';
+    const pb=$('rsPerm');if(pb)pb.addEventListener('click',async()=>{try{const p=await claude.use('permissions');if(p&&p.request)await p.request(['user'])}catch(e){}rsAccess()});
   }).catch(()=>{});
 }
+rsAccess();
 function renderDetail(){
   const m=lastM;if(!m)return;
   const q=detQ.trim().toLowerCase(),HP=hcPar();
