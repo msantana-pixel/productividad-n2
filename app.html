@@ -559,7 +559,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 09/12 11:17 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 09/12 10:33 (copia guardada del 2026-12-09). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 09/12 11:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 09/12 11:33 (copia guardada del 2026-12-09). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -2150,6 +2150,10 @@ async function lvRequest(){
 async function lvInit(){
   if(lv.state!=='idle')return;
   lv.state='loading';lvStatus();
+  lv.dbsnap=null;lv.stat=null;
+  const lvPick=()=>{const a=lv.dbsnap,b=lv.stat;lv.snap=(b&&(!a||String(b.at)>String(a.at)))?b:a;lv.state=lv.snap?'ok':'empty'};
+  /* Captura publicada junto con el artefacto (capacity-latest.json): se usa si es más reciente que la de la base de datos. */
+  fetch('capacity-latest.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.agents&&j.at){lv.stat=j;lvPick();lvStatus();if(!$('tab-live').hidden)lvRender()}}).catch(()=>{});
   let dbx=null;
   for(let i=0;i<30&&!(window.claude&&window.claude.use);i++)await new Promise(r=>setTimeout(r,100));
   try{dbx=window.claude&&claude.use?await claude.use('db'):null}catch(e){}
@@ -2158,7 +2162,7 @@ async function lvInit(){
   try{
     dbx.doc('inbox/current').onSnapshot(sn=>{
       clearTimeout(tmo);
-      lv.snap=sn.exists?sn.data():null;lv.state=lv.snap?'ok':'empty';
+      lv.dbsnap=sn.exists?sn.data():null;lvPick();
       if(lv.snap&&lv.from!==undefined&&$('lvRefresh').disabled&&lv.snap.at!==lv.from)lvBusy(false,'');
       lvStatus();if(!$('tab-live').hidden)lvRender();
     },er=>{clearTimeout(tmo);lv.state='err';lv.err=(er&&er.code)||'';lvStatus()});
