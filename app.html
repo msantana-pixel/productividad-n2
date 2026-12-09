@@ -559,7 +559,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 09/12 15:17 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 09/12 15:03 (copia guardada del 2026-12-09). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 09/12 15:19 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 09/12 15:03 (copia guardada del 2026-12-09). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -2342,6 +2342,8 @@ function applyStatus(){
     c.s=c.s0;c.r=c.r0;c.src='Genesys';c.tst='';
     /* Historial acumulado de cambios de estado hechos por un agente (status-log): cada cambio cuenta como gestion en su hora aunque luego otro lo haya vuelto a tocar. */
     {const L=D.slog&&c.w&&D.slog[String(c.w).toLowerCase()];if(L)for(const x of L){if(x[0]<GCUT)continue;const nm=STMAP[String(x[1]).toUpperCase()],si2=nm?D.statuses.indexOf(nm):-1;if(si2<0||si2===1||si2===5||!AGID.has(String(x[2])))continue;const ai=AGID.get(String(x[2])),hr=Math.floor((x[0]-OFF)/3600);if(!c.t.some(t=>t[0]===hr&&t[1]===ai)){c.t.push([hr,ai,0,1]);c.tdb=1;st.touch++}}}
+    /* Comentarios y escalamientos hechos por un agente (Databricks, act-log): cada acción cuenta como gestión de ese agente en su hora, sin importar el estado del caso. */
+    {const A=D.alog&&c.w&&D.alog[String(c.w).toLowerCase()];if(A)for(const x of A){if(x[0]<GCUT||!AGID.has(String(x[1])))continue;const ai=AGID.get(String(x[1])),hr=Math.floor((x[0]-OFF)/3600);if(!c.t.some(t=>t[0]===hr&&t[1]===ai)){c.t.push([hr,ai,0,1]);c.tdb=1;st.touch++}}}
     if(!wMap&&!subMap)return;
     const rec=(wMap&&c.w&&wMap.get(String(c.w).toLowerCase()))||(subMap&&subMap.get(c.k))||null;
     if(!rec)return;
