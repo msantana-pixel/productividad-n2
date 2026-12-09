@@ -559,7 +559,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 09/12 11:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 09/12 11:33 (copia guardada del 2026-12-09). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 09/12 11:44 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 09/12 11:33 (copia guardada del 2026-12-09). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3641,9 +3641,9 @@ function ixEvoDraw(cvId,stId,a,R,P,mode,B){
     {label:'Index %',data:ser.map(x=>x.r&&x.r.idx!=null?Math.round(x.r.idx*10)/10:null),borderColor:css('--blue'),backgroundColor:css('--blue'),pointRadius:3,tension:.2,spanGaps:true,borderWidth:2.5},
     line('Q3 desde '+P.c[0]+' %',P.c[0],'--orange'),line('Q2 desde '+P.c[1]+' %',P.c[1],'--violet'),line('Q1 desde '+P.c[2]+' %',P.c[2],'--success')]},
     options:{responsive:true,maintainAspectRatio:false,animation:false,plugins:{legend:{display:true,position:'top',align:'end',labels:{color:tc,boxWidth:10,boxHeight:10,font:{size:11}}}},scales:{x:{ticks:{color:tc,font:{size:11},maxRotation:0,autoSkip:true},grid:{display:false}},y:{ticks:{color:tc,font:{size:11}},grid:{color:gc}}}}});
-  $(stId).innerHTML=ser.map(x=>{const q=x.r&&x.r.idx!=null?x.r.q:0;return '<span class="ixq ixq'+q+'" style="min-width:0;padding:2px 6px;font-size:10.5px" title="'+esc(x.l+' · '+(x.r&&x.r.idx!=null?ixFp(x.r.idx):'sin dato'))+'">'+(q?'Q'+q:'–')+'</span>'}).join(' ');
+  $(stId).innerHTML=ser.map(x=>{const q=x.r&&x.r.idx!=null?x.r.q:0;return '<span class="ixq ixq'+q+'" style="min-width:0;padding:2px 6px;font-size:10.5px" title="'+esc(x.l+' · '+(x.r&&x.r.idx!=null?ixFp(x.r.idx,2):'sin dato'))+'">'+(q?'Q'+q:'–')+'</span>'}).join(' ');
 }
-const ixFp=(v,dg)=>v==null?'—':(Math.round(v*Math.pow(10,dg==null?1:dg))/Math.pow(10,dg==null?1:dg)).toString().replace('.',',')+' %';
+const ixFp=(v,dg)=>v==null?'—':(dg==null?(Math.round(v*10)/10).toString():(Math.round(v*Math.pow(10,dg))/Math.pow(10,dg)).toFixed(dg)).replace('.',',')+' %';
 const ixFn=(v,dg)=>v==null?'—':(Math.round(v*Math.pow(10,dg==null?1:dg))/Math.pow(10,dg==null?1:dg)).toString().replace('.',',');
 function ixBadge(q){return q?'<span class="ixq ixq'+q+'">Q'+q+'</span>':'<span class="ixq ixq0">—</span>'}
 let ixRows=[];
@@ -3656,11 +3656,11 @@ function ixRender(){
   const cnt=[1,2,3,4].map(n=>ev.filter(r=>r.q===n).length);
   $('ixSub').textContent='Período del '+ixFd(R.f)+' al '+ixFd(R.t)+' · '+rows.length+' agentes de Addi con gestión'+(lead?' · Líder '+lead:'');
   const kc=(l,v,c,s)=>'<div class="kpi-card"><div class="kpi-label">'+l+'</div><div class="kpi-value '+(c||'')+'">'+v+'</div><div class="kpi-sub">'+s+'</div></div>';
-  $('ixK').innerHTML=kc('Index promedio',ixFp(avg('idx')),'','Promedio simple de los agentes')+
+  $('ixK').innerHTML=kc('Index promedio',ixFp(avg('idx'),2),'','Promedio simple de los agentes')+
     kc('Cuartil 1',cnt[0],'c-success','Index ≥ '+P.c[2]+' %')+kc('Cuartil 2',cnt[1],'c-blue','De '+P.c[1]+' a '+P.c[2]+' %')+kc('Cuartil 3',cnt[2],'c-orange','De '+P.c[0]+' a '+P.c[1]+' %')+kc('Cuartil 4',cnt[3],'c-critical','Menos de '+P.c[0]+' %')+
     kc('Productividad',ixFp(avg('prod')),'','Promedio de cumplimiento')+kc('Adherencia',ixFn(avg('adh')),'','% promedio · meta '+P.A+' %')+kc('Resolution time',ixFn(avg('p80')),'','P80 promedio en días hábiles · meta '+P.T);
   const th=['Agente','Líder','Cuartil','Index','Productividad','Gest. / día','% Gest.','Resu. / día','% Resu.','Días','Adherencia','Cumpl. adh.','P80 días','Cumpl. RT','Notas'];
-  $('ixTbl').innerHTML='<thead><tr>'+th.map((h,i)=>'<th'+(i>1&&i<14?' class="num"':'')+'>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr class="xrow" data-a="'+r.a+'"'+(r.a===IX.sel?' style="background:var(--surface-2,rgba(127,127,127,.12))"':'')+'><td>'+esc(r.name)+'</td><td>'+esc(r.lead)+'</td><td>'+ixBadge(r.q)+'</td><td class="num"><b>'+ixFp(r.idx)+'</b></td><td class="num">'+ixFp(r.prod)+'</td><td class="num">'+ixFn(r.gd)+'</td><td class="num">'+ixFp(r.gp)+'</td><td class="num">'+ixFn(r.rd)+'</td><td class="num">'+ixFp(r.rp)+'</td><td class="num">'+ixFn(r.days)+'</td><td class="num">'+(r.adh==null?'—':ixFn(r.adh,2)+' %')+'</td><td class="num">'+ixFp(r.ca)+'</td><td class="num">'+ixFn(r.p80)+'</td><td class="num">'+ixFp(r.ct)+'</td><td>'+(r.miss.length?'<span style="color:var(--warning)">Sin '+r.miss.join(' ni ')+'</span>':'')+(r.nNov?(r.miss.length?' · ':'')+r.nNov+' novedad'+(r.nNov>1?'es':''):'')+(r.nMeta?((r.miss.length||r.nNov)?' · ':'')+'<span title="Hay días del período medidos con una meta ajustada" style="color:var(--blue)">meta ajustada</span>':'')+'</td></tr>').join(''):'<tr><td colspan="15" style="text-align:center;color:var(--text-3)">Sin agentes con gestión en este período.</td></tr>')+'</tbody>';
+  $('ixTbl').innerHTML='<thead><tr>'+th.map((h,i)=>'<th'+(i>1&&i<14?' class="num"':'')+'>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr class="xrow" data-a="'+r.a+'"'+(r.a===IX.sel?' style="background:var(--surface-2,rgba(127,127,127,.12))"':'')+'><td>'+esc(r.name)+'</td><td>'+esc(r.lead)+'</td><td>'+ixBadge(r.q)+'</td><td class="num"><b>'+ixFp(r.idx,2)+'</b></td><td class="num">'+ixFp(r.prod)+'</td><td class="num">'+ixFn(r.gd)+'</td><td class="num">'+ixFp(r.gp)+'</td><td class="num">'+ixFn(r.rd)+'</td><td class="num">'+ixFp(r.rp)+'</td><td class="num">'+ixFn(r.days)+'</td><td class="num">'+(r.adh==null?'—':ixFn(r.adh,2)+' %')+'</td><td class="num">'+ixFp(r.ca)+'</td><td class="num">'+ixFn(r.p80)+'</td><td class="num">'+ixFp(r.ct)+'</td><td>'+(r.miss.length?'<span style="color:var(--warning)">Sin '+r.miss.join(' ni ')+'</span>':'')+(r.nNov?(r.miss.length?' · ':'')+r.nNov+' novedad'+(r.nNov>1?'es':''):'')+(r.nMeta?((r.miss.length||r.nNov)?' · ':'')+'<span title="Hay días del período medidos con una meta ajustada" style="color:var(--blue)">meta ajustada</span>':'')+'</td></tr>').join(''):'<tr><td colspan="15" style="text-align:center;color:var(--text-3)">Sin agentes con gestión en este período.</td></tr>')+'</tbody>';
   ixStatus();ixNvRender();ixDatesRender();ixEvoRender();
 }
 function ixStatus(){
@@ -4019,7 +4019,7 @@ function ixCalcUpdate(){
   const fut1=fut.filter(x=>x.ds<=cs.end),tg=thr[cs.tgt],o1=$('ixcO1');
   const base={g:Math.max(pace.g||0,P.G*0.2),r:Math.max(pace.r||0,P.Rm*0.2)},pc0={g:pace.g||0,r:pace.r||0};
   if(!fut1.length){o1.innerHTML='<div class="empty">Elige una fecha desde mañana.</div>'}
-  else if(r.idx!=null&&r.idx>=tg){o1.innerHTML='<div class="kpi-card" style="max-width:520px"><div class="kpi-label">Ya estás ahí</div><div class="kpi-value c-success">'+ixFp(r.idx)+'</div><div class="kpi-sub">Hoy tu Index es '+ixFp(r.idx)+' ('+ixBadge(r.q)+'), por encima de la meta de '+tg+' %. Usa el punto 2 para ver si lo sostienes.</div></div>'}
+  else if(r.idx!=null&&r.idx>=tg){o1.innerHTML='<div class="kpi-card" style="max-width:520px"><div class="kpi-label">Ya estás ahí</div><div class="kpi-value c-success">'+ixFp(r.idx,2)+'</div><div class="kpi-sub">Hoy tu Index es '+ixFp(r.idx,2)+' ('+ixBadge(r.q)+'), por encima de la meta de '+tg+' %. Usa el punto 2 para ver si lo sostienes.</div></div>'}
   else{
     const cur=pace.p80!=null?Math.round(pace.p80*10)/10:(r.p80!=null?Math.round(r.p80*10)/10:P.T),opts=[{T:cur,l:'Mantener mi P80 actual'}];
     [[P.T,'Llegar a la meta de P80'],[Math.max(1,Math.round(P.T*0.75)),'Más exigente que la meta']].forEach(x=>{if(x[0]<opts[opts.length-1].T-0.05)opts.push({T:x[0],l:x[1]})});
@@ -4030,7 +4030,7 @@ function ixCalcUpdate(){
     const mx={g:Math.max(pace.g||0,P.G*1.2),r:Math.max(pace.r||0,P.Rm*1.2)},Tm=opts[opts.length-1].T;
     let kd=null;for(let k=1;k<=fut1.length;k++){const v=ixProjIdx(r,fut1,k,{g:mx.g,r:mx.r,adh:Math.max(cs.adh1,P.A),T:Tm},P);if(v!=null&&v>=tg){kd=k;break}}
     o1.innerHTML='<div class="kpi-grid" style="margin-bottom:10px">'+
-      '<div class="kpi-card"><div class="kpi-label">Te faltan</div><div class="kpi-value">'+(r.idx==null?'—':f1(tg-r.idx,1)+' pts')+'</div><div class="kpi-sub">Hoy '+ixFp(r.idx)+' · meta '+tg+' % al '+ixFd(cs.end)+'</div></div>'+
+      '<div class="kpi-card"><div class="kpi-label">Te faltan</div><div class="kpi-value">'+(r.idx==null?'—':f1(tg-r.idx,1)+' pts')+'</div><div class="kpi-sub">Hoy '+ixFp(r.idx,2)+' · meta '+tg+' % al '+ixFd(cs.end)+'</div></div>'+
       '<div class="kpi-card"><div class="kpi-label">Días hábiles disponibles</div><div class="kpi-value">'+fut1.length+'</div><div class="kpi-sub">Hasta el '+ixFd(fut1[fut1.length-1].ds)+'</div></div>'+
       '<div class="kpi-card"><div class="kpi-label">Lo más pronto posible</div><div class="kpi-value">'+(kd==null?'—':kd+' día'+(kd===1?'':'s'))+'</div><div class="kpi-sub">'+(kd==null?'No alcanzas la meta en este plazo ni dando el máximo':'Dando el máximo ('+f1(mx.g,0)+' gestionados y '+f1(mx.r,0)+' resueltos al día), el '+ixFd(fut1[kd-1].ds))+'</div></div></div>'+
       '<div class="table-scroll"><table><thead><tr><th>Opción de resolution time</th><th class="num">P80 objetivo (días)</th><th class="num">Gestionados / día</th><th class="num">Resueltos / día</th><th class="num">Adherencia mínima si mantienes tu ritmo</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
@@ -4042,8 +4042,8 @@ function ixCalcUpdate(){
   const when=q=>{for(let k=0;k<idxs.length;k++)if(idxs[k]!=null&&idxs[k]>=thr[q])return fut[k].ds;return null};
   const lines=[3,2,1].map(q=>{const d=when(q);return 'Q'+q+' ('+thr[q]+' %): '+(d?(r.idx!=null&&r.idx>=thr[q]?'ya lo tienes':'desde el '+ixFd(d)):'no lo alcanzas en este plazo')}).join(' · ');
   const nxt=qf>1?thr[qf-1]:null;
-  o2.innerHTML='<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div><div style="font-size:12px;color:var(--text-secondary)">Index proyectado al '+ixFd(fut[fut.length-1].ds)+'</div><div style="font-size:24px;font-weight:500">'+ixFp(fin)+'</div></div>'+ixBadge(qf)+'<div style="font-size:13px;color:var(--text-secondary);flex:1;min-width:220px">'+lines+(nxt!=null&&fin!=null?'<br>Para el siguiente cuartil te faltarían '+ixFn(nxt-fin,1)+' puntos.':'')+'</div></div>'+
-    '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:12px;align-items:center"><span style="font-size:12px;color:var(--text-secondary);margin-right:4px">Cuartil por día</span>'+idxs.map((v,k)=>{const q=v==null?0:ixQ(v,P);return '<span class="ixq ixq'+q+'" style="min-width:0;padding:2px 6px;font-size:10.5px" title="'+esc(ixFd(fut[k].ds)+' · '+(v==null?'sin dato':ixFp(v)))+'">'+fut[k].ds.slice(8)+'/'+fut[k].ds.slice(5,7)+' · '+(q?'Q'+q:'–')+'</span>'}).join('')+'</div>';
+  o2.innerHTML='<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div><div style="font-size:12px;color:var(--text-secondary)">Index proyectado al '+ixFd(fut[fut.length-1].ds)+'</div><div style="font-size:24px;font-weight:500">'+ixFp(fin,2)+'</div></div>'+ixBadge(qf)+'<div style="font-size:13px;color:var(--text-secondary);flex:1;min-width:220px">'+lines+(nxt!=null&&fin!=null?'<br>Para el siguiente cuartil te faltarían '+ixFn(nxt-fin,1)+' puntos.':'')+'</div></div>'+
+    '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:12px;align-items:center"><span style="font-size:12px;color:var(--text-secondary);margin-right:4px">Cuartil por día</span>'+idxs.map((v,k)=>{const q=v==null?0:ixQ(v,P);return '<span class="ixq ixq'+q+'" style="min-width:0;padding:2px 6px;font-size:10.5px" title="'+esc(ixFd(fut[k].ds)+' · '+(v==null?'sin dato':ixFp(v,2)))+'">'+fut[k].ds.slice(8)+'/'+fut[k].ds.slice(5,7)+' · '+(q?'Q'+q:'–')+'</span>'}).join('')+'</div>';
 }
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#ixCalcCard'))ixCalcUpdate()});
 document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#ixCalcCard'))ixCalcUpdate()});
@@ -4064,7 +4064,7 @@ function pubIxRender(){
   const qc={1:'c-success',2:'c-blue',3:'c-orange',4:'c-critical'}[r.q]||'';
   el.innerHTML='<div class="card" style="margin-bottom:14px">'+head+
     '<div class="kpi-grid">'+
-      kc('Index',ixFp(r.idx),qc,'Tu cuartil: '+ixBadge(r.q),'Q1 desde '+P.c[2]+' % · Q2 desde '+P.c[1]+' % · Q3 desde '+P.c[0]+' %')+
+      kc('Index',ixFp(r.idx,2),qc,'Tu cuartil: '+ixBadge(r.q),'Q1 desde '+P.c[2]+' % · Q2 desde '+P.c[1]+' % · Q3 desde '+P.c[0]+' %')+
       kc('Productividad · '+P.w[0]+' %',ixFp(r.prod),'','Gestionados '+ixFn(r.gd)+' al día · Resueltos '+ixFn(r.rd)+' al día ('+ixFp(r.rp)+' de la meta de '+ixFn(r.rMeta,1)+' resueltos y '+ixFn(r.gMeta,1)+' gestionados al día)',pt(0))+
       kc('Adherencia · '+P.w[1]+' %',r.adh==null?'—':ixFn(r.adh,2)+' %','','Cumplimiento '+ixFp(r.ca)+' de la meta de '+ixFn(r.aMeta,1)+' % · '+r.nAdh+' día'+(r.nAdh===1?'':'s')+' con dato',pt(1))+
       kc('Resolution time · '+P.w[2]+' %',r.p80==null?'—':ixFn(r.p80)+' días','','P80 en días hábiles · cumplimiento '+ixFp(r.ct)+' de la meta de '+ixFn(r.tEff,1)+' · '+r.res+' caso'+(r.res===1?'':'s')+' resuelto'+(r.res===1?'':'s'),pt(2))+
