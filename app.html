@@ -559,7 +559,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 09/12 07:38 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 08/12 14:03 (copia guardada del 2026-12-08). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 09/12 07:53 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 08/12 14:03 (copia guardada del 2026-12-08). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -2325,6 +2325,8 @@ function toRows(p){
 }
 /* Desde el 17/nov/2026 (hora de Bogota) el estado del caso viene de la columna status de la tabla de Databricks; Genesys dejo de actualizarlo. */
 const CUT=Date.parse('2026-11-17T05:00:00Z')/1000;
+/* La gestión por cambio de estado en Databricks (actor) se cuenta desde el 1/dic/2026 (hora de Bogota). */
+const GCUT=Date.parse('2026-12-01T05:00:00Z')/1000;
 const STMAP={ASSIGNED_TO_N2:'Asignado a N2',AWAITING_MERCHANT:'Esperando al Aliado',AWAITING_CUSTOMER:'Esperando al Cliente',AWAITING_INTERNAL_RESPONSE:'Esperando respuesta interna',RESOLVED:'Resuelto'};
 function tsSec(v){if(v==null||v==='')return 0;let s=String(v).trim().replace(' ','T');if(!/[zZ]|[+-]dd:?dd$/.test(s))s+='Z';const x=Date.parse(s);return isNaN(x)?0:Math.floor(x/1000)}
 function applyStatus(){
@@ -2345,7 +2347,7 @@ function applyStatus(){
     c.s=si;c.src='Tabla (status)';st.used++;
     /* Gestión registrada en la herramienta de casos: si el último cambio de estado lo hizo un agente (actor) y el caso no quedó en Asignado a N2 ni resuelto,
        cuenta como gestión de ese agente en esa hora, aunque Genesys no haya recibido el cambio de estado (validado con Maria Fernanda el 8-dic). */
-    if(rec.actor&&si!==1&&si!==5&&AGID.has(String(rec.actor))){const ai=AGID.get(String(rec.actor)),hr=Math.floor((rec.ua-OFF)/3600);if(!c.t.some(t=>t[0]===hr&&t[1]===ai)){c.t.push([hr,ai,0,1]);c.tdb=1;st.touch++}}
+    if(rec.actor&&rec.ua>=GCUT&&si!==1&&si!==5&&AGID.has(String(rec.actor))){const ai=AGID.get(String(rec.actor)),hr=Math.floor((rec.ua-OFF)/3600);if(!c.t.some(t=>t[0]===hr&&t[1]===ai)){c.t.push([hr,ai,0,1]);c.tdb=1;st.touch++}}
     c.r=si===5?(rec.ca||rec.ua):0;
     if(si!==c.s0){st.changed++;if(si===5)st.toRes++;if(c.s0===5)st.fromRes++}
   });
