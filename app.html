@@ -559,7 +559,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 09/12 17:03 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 09/12 17:04 (copia guardada del 2026-12-09). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 09/12 17:08 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 09/12 17:04 (copia guardada del 2026-12-09). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3570,7 +3570,9 @@ const ixSlug=n=>normN(n).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 const ixDayIdx=s=>Math.round(Date.parse(s+'T00:00:00Z')/86400000);
 const ixDate=d=>new Date(d*86400000).toISOString().slice(0,10);
 const ixFd=s=>s.split('-').reverse().join('/');
-const ixAgents=()=>{const o=[];D.agents.forEach((n,i)=>{if(n!==OTROS&&!EXCL_SET.has(normN(n))&&compOf[i]==='addi')o.push(i)});return o};
+/* Fuera del equipo: no se contemplan en el Index */
+const IX_EXCL=new Set(['Juan Esteban Arias Trejos'].map(normN));
+const ixAgents=()=>{const o=[];D.agents.forEach((n,i)=>{if(n!==OTROS&&!EXCL_SET.has(normN(n))&&!IX_EXCL.has(normN(n))&&compOf[i]==='addi')o.push(i)});return o};
 const IX_TIPO={x:'Excluir día',m:'Media jornada',c:'Contar día sin gestión'};
 function ixP(){
   const d=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)&&v>=0?v:def};
