@@ -559,7 +559,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 09/12 09:46 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 09/12 09:33 (copia guardada del 2026-12-09). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 09/12 09:53 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 09/12 09:33 (copia guardada del 2026-12-09). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -2769,14 +2769,14 @@ function rsOpen(src,imp){
   const by=new Map();C.ok.forEach(o=>by.set(o.ag,(by.get(o.ag)||0)+1));
   const ags=Array.from(by.keys()).sort((a,b)=>by.get(b)-by.get(a)||a.localeCompare(b,'es'));
   const om=[];if(C.no.res)om.push(nf.format(C.no.res)+' resueltos');if(C.no.sinag)om.push(nf.format(C.no.sinag)+' sin analista');if(C.no.sinwi)om.push(nf.format(C.no.sinwi)+' sin work item');
-  const fl=imp?["Importado de "+imp.file+" ("+nf.format(imp.total)+" casos en el archivo)"]:dfDescribe(),big=C.ok.length>500;
+  const fl=imp?["Importado de "+imp.file+" ("+nf.format(imp.total)+" casos en el archivo)"]:dfDescribe(),big=C.ok.length>5000;
   const uaHtml=imp&&imp.ua&&imp.ua.length?'<div style="border:1px solid var(--critical);background:rgba(220,38,38,.08);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:12.5px"><b style="color:var(--critical)">'+nf.format(imp.ua.length)+' fila'+(imp.ua.length===1?'':'s')+' con agente no reconocido (NO se reasignar'+(imp.ua.length===1?'á':'án')+'):</b><div class="mono" style="max-height:110px;overflow:auto;margin-top:4px;word-break:break-all">'+imp.ua.slice(0,60).map(esc).join('<br>')+(imp.ua.length>60?'<br>+'+(imp.ua.length-60)+' más':'')+'</div></div>':'';
   const chgHtml=imp?'<p style="margin:0 0 8px;font-size:12.5px">'+nf.format(imp.chg)+' de los casos del archivo cambian de analista; el resto se reactiva con el mismo.</p>':'';
   const impHtml=imp&&imp.nf.length?"<div style=\"border:1px solid var(--critical);background:rgba(220,38,38,.08);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-size:12.5px\"><b style=\"color:var(--critical)\">"+nf.format(imp.nf.length)+" caso"+(imp.nf.length===1?"":"s")+" del archivo no está"+(imp.nf.length===1?"":"n")+" en la tabla de Detalle por caso y NO se reasignará"+(imp.nf.length===1?"":"n")+":</b><div class=\"mono\" style=\"max-height:110px;overflow:auto;margin-top:4px;word-break:break-all\">"+imp.nf.slice(0,60).map(esc).join("<br>")+(imp.nf.length>60?"<br>+"+(imp.nf.length-60)+" más":"")+"</div></div>":"";
   $('rsBody').innerHTML='<p style="margin:0 0 8px"><b>'+nf.format(C.ok.length)+' caso'+(C.ok.length===1?'':'s')+'</b> de '+nf.format(ags.length)+' analista'+(ags.length===1?'':'s')+'. '+(imp?'Cada caso se asigna al analista indicado en el archivo (se desconecta si hace falta y se le alerta).':'Cada caso se reactiva en la bandeja de su analista actual (desconectar y volver a alertar).')+''+(om.length?' No se incluyen: '+om.join(', ')+'.':'')+' Al ejecutar también se omiten los que ya estén activos con su analista.</p>'+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'+ags.slice(0,40).map(a=>'<span class="dchip" style="background:var(--surface-2,rgba(127,127,127,.12));color:var(--text-1)">'+esc(a)+' · '+by.get(a)+'</span>').join('')+(ags.length>40?'<span class="dchip">+'+(ags.length-40)+' más</span>':'')+'</div>'+
     impHtml+uaHtml+chgHtml+'<p style="margin:0 0 4px;font-size:12px;color:var(--text-3)">'+(imp?'Origen':'Filtros aplicados')+'</p><div style="font-size:12.5px;margin-bottom:10px">'+(fl.length?fl.map(x=>'· '+esc(x)).join('<br>'):'· Ninguno (todos los casos de la tabla)')+'</div>'+
-    (big?'<p style="margin:0;color:var(--critical);font-weight:600">Son más de 500 casos. Aplica más filtros: el máximo por lote es 500.</p>':'<p style="margin:0;font-size:12px;color:var(--text-3)">Se guarda el lote y queda pendiente de ejecución en Genesys. Verás el resultado en la columna Reasignación.</p>');
+    (big?'<p style="margin:0;color:var(--critical);font-weight:600">Son más de 5.000 casos. Divide la carga en archivos más pequeños: el máximo por lote es 5.000.</p>':'<p style="margin:0;font-size:12px;color:var(--text-3)">Se guarda el lote y queda pendiente de ejecución en Genesys. Verás el resultado en la columna Reasignación.</p>');
   $('rsYes').hidden=big||!C.ok.length;$('rsYes').textContent='Reasignar '+nf.format(C.ok.length);$('rsYes').disabled=false;
   $('rsMod').hidden=false;
 }
