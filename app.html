@@ -559,7 +559,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 10/12 14:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 10/12 14:34 (copia guardada del 2026-12-10). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 10/12 14:44 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 10/12 14:34 (copia guardada del 2026-12-10). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -623,7 +623,7 @@ tr.prrow{cursor:pointer}
         <li><b>Productividad</b> = 50 % cumplimiento de gestionados + 50 % cumplimiento de resueltos (35 % + 35 % del 70 % que pesa en el Index). Gestionados: casos distintos trabajados por día ÷ 50. Resueltos: casos que el agente cerró (último agente con gestión antes del cierre) por día ÷ 20.</li>
         <li><b>Días:</b> solo cuentan los días con al menos una gestión del agente, ajustados por las novedades (excluir día, media jornada, contar día sin gestión).</li>
         <li><b>Adherencia</b> = promedio de la adherencia diaria cargada en el rango ÷ 97 %. Los días sin dato (turno sin asistencia) no entran al promedio.</li>
-        <li><b>Resolution time</b> = P80 de los días hábiles entre el ingreso y el cierre de los casos que el agente resolvió en el rango, sin descontar la espera del aliado. Cumplimiento = 12 ÷ P80.</li>
+        <li><b>Resolution time</b> = P80 de los días hábiles entre el ingreso y el cierre de los casos que el agente resolvió en el rango, sin descontar la espera del aliado. Solo cuentan los casos creados desde el 15 de noviembre de 2026; los creados antes no afectan este indicador en el Index (siguen viéndose en Estado general), aunque sí cuentan como resueltos. Cumplimiento = 12 ÷ P80.</li>
         <li>Si un agente no tiene adherencia o no resolvió casos en el rango, el Index se calcula con los indicadores disponibles (los pesos se reparten) y la fila lo marca.</li>
         <li><b>Cuartiles:</b> Q4 por debajo de 100 %, Q3 desde 100 %, Q2 desde 105 %, Q1 desde 113 %.</li>
       </ul></details>
@@ -3580,6 +3580,8 @@ function ixP(){
 }
 function ixRange(){let f=$('ixFrom').value||dataFirst,t=$('ixTo').value||dataLast;if(f>t){const x=f;f=t;t=x}return{s:dayStart(f),e:dayStart(t)+86400,f:f,t:t}}
 function ixQ(idx,P){return idx==null?0:idx<P.c[0]?4:idx<P.c[1]?3:idx<P.c[2]?2:1}
+/* P80 del Index: solo casos creados desde el 15-nov-2026 (los anteriores siguen en Estado general, no en el Index) */
+const IX_P80_DESDE=Math.round(Date.parse('2026-11-15T00:00:00Z')/86400000);
 function ixBase(R,only){
   const ag=only!=null?[only]:ixAgents(),okS=new Set(ag),m=new Map();
   const get=a=>{let o=m.get(a);if(!o){o={d:new Map(),dp:new Map(),res:[]};m.set(a,o)}return o};
@@ -3592,7 +3594,7 @@ function ixBase(R,only){
       const o=get(t[1]),day=Math.floor((ts-OFF)/86400);let st=o.d.get(day);if(!st){st=new Set();o.d.set(day,st)}st.add(i);
       if(!(mass&&massHours().has(t[0]))){let sp=o.dp.get(day);if(!sp){sp=new Set();o.dp.set(day,sp)}sp.add(i)}
     }
-    if(c.r&&c.r>=R.s&&c.r<R.e&&lastA>=0&&okS.has(lastA))get(lastA).res.push([Math.floor((c.r-OFF)/86400),resBiz(c),mass?1:0]);
+    if(c.r&&c.r>=R.s&&c.r<R.e&&lastA>=0&&okS.has(lastA))get(lastA).res.push([Math.floor((c.r-OFF)/86400),resBiz(c),mass?1:0,Math.floor((c.c-OFF)/86400)<IX_P80_DESDE?1:0]);
   });
   return{m:m,ag:ag};
 }
@@ -3614,13 +3616,14 @@ function ixCalc(B,a,d0,d1,P){
   const am=IX.adh.get(slug);let as=0,an=0,ac=0;
   if(am)am.forEach((v,ds)=>{const di=ixDayIdx(ds);if(di<d0||di>d1||v==null)return;if(IX.nov.get(slug+'|'+ds)==='x')return;as+=v;an++;const a1=ixGoal(a,slug,'a',ds,P.A);ac+=v/a1*100;if(a1!==P.A)nMeta++});
   const adh=an?as/an:null,ca=an?cp(ac/an):null;
-  let tS=0,tN=0;o.res.forEach(x=>{if(x[0]<d0||x[0]>d1||IX.nov.get(slug+'|'+ixDate(x[0]))==='x')return;const t1=ixGoal(a,slug,'t',ixDate(x[0]),P.T);tS+=t1;tN++;if(t1!==P.T)nMeta++});
+  let tS=0,tN=0;o.res.forEach(x=>{if(x[3]||x[0]<d0||x[0]>d1||IX.nov.get(slug+'|'+ixDate(x[0]))==='x')return;const t1=ixGoal(a,slug,'t',ixDate(x[0]),P.T);tS+=t1;tN++;if(t1!==P.T)nMeta++});
   const Teff=tN?tS/tN:P.T;
-  const p80=rr.length?pct(rr,0.8):null,ct=p80==null?null:(p80<=0?P.cap:cp(Teff/p80*100));
+  const rrP=o.res.filter(x=>!x[3]&&x[0]>=d0&&x[0]<=d1&&IX.nov.get(slug+'|'+ixDate(x[0]))!=='x').map(x=>x[1]);
+  const p80=rrP.length?pct(rrP,0.8):null,ct=p80==null?null:(p80<=0?P.cap:cp(Teff/p80*100));
   const vals=[prod,ca,ct],parts=[0,1,2].filter(i=>vals[i]!=null),sw=parts.reduce((s,i)=>s+P.w[i],0);
   const idx=(prod!=null&&sw>0)?parts.reduce((s,i)=>s+P.w[i]*vals[i],0)/sw:null;
   const we=[0,1,2].map(i=>(vals[i]!=null&&sw>0)?P.w[i]/sw*100:null),pts=[0,1,2].map(i=>we[i]==null?null:we[i]/100*vals[i]);
-  return{a:a,name:name,lead:leadOf[a],days:days,gd:days?num/days:null,res:rr.length,rd:days?rr.length/days:null,gp:gp,rp:rp,prod:prod,adh:adh,nAdh:an,ca:ca,p80:p80,ct:ct,idx:idx,q:ixQ(idx,P),we:we,pts:pts,miss:[ca==null?'adherencia':'',ct==null?'resolution time':''].filter(Boolean),nNov:nNov,nMeta:nMeta,num:num,gG:gG,gR:gR,rr:rr,ac:ac,tS:tS,tN:tN,tEff:Teff,gMeta:days&&gG?gG/days:P.G,rMeta:days&&gR?gR/days:P.Rm,aMeta:an?ac&&as?as/ac*100:P.A:P.A};
+  return{a:a,name:name,lead:leadOf[a],days:days,gd:days?num/days:null,res:rr.length,rd:days?rr.length/days:null,gp:gp,rp:rp,prod:prod,adh:adh,nAdh:an,ca:ca,p80:p80,ct:ct,idx:idx,q:ixQ(idx,P),we:we,pts:pts,miss:[ca==null?'adherencia':'',ct==null?'resolution time':''].filter(Boolean),nNov:nNov,nMeta:nMeta,num:num,gG:gG,gR:gR,rr:rr,rrP:rrP,ac:ac,tS:tS,tN:tN,tEff:Teff,gMeta:days&&gG?gG/days:P.G,rMeta:days&&gR?gR/days:P.Rm,aMeta:an?ac&&as?as/ac*100:P.A:P.A};
 }
 function ixCompute(R,P){
   const B=ixBase(R),d0=ixDayIdx(R.f),d1=ixDayIdx(R.t),rows=[];
@@ -3953,9 +3956,10 @@ function ixPace(B,a,R){
   let days=0,g=0;
   for(let d=d0;d<=d1;d++){const nv=IX.nov.get(slug+'|'+ixDate(d)),has=o.d.has(d),w=nv==='x'?0:nv==='m'?0.5:nv==='c'?1:(has?1:0);if(w>0){days+=w;if(has){const s=o.dp.get(d);g+=s?s.size:0}}}
   const rs=o.res.filter(x=>x[0]>=d0&&x[0]<=d1&&!x[2]&&IX.nov.get(slug+'|'+ixDate(x[0]))!=='x').map(x=>x[1]);
+  const rsP=o.res.filter(x=>x[0]>=d0&&x[0]<=d1&&!x[2]&&!x[3]&&IX.nov.get(slug+'|'+ixDate(x[0]))!=='x').map(x=>x[1]);
   const am=IX.adh.get(slug);let as=0,an=0;
   if(am)am.forEach((v,ds)=>{const di=ixDayIdx(ds);if(di<d0||di>d1||v==null||IX.nov.get(slug+'|'+ds)==='x')return;as+=v;an++});
-  return{days:days,g:days?g/days:null,r:days?rs.length/days:null,adh:an?as/an:null,p80:rs.length?pct(rs,0.8):null};
+  return{days:days,g:days?g/days:null,r:days?rs.length/days:null,adh:an?as/an:null,p80:rsP.length?pct(rsP,0.8):null};
 }
 /* Index al cabo de k días hábiles más con el ritmo pc={g,r,adh,T} (se suma a lo ya acumulado en el rango) */
 function ixProjIdx(r,fut,k,pc,P){
@@ -3967,7 +3971,7 @@ function ixProjIdx(r,fut,k,pc,P){
   const prod=gp==null?null:(P.mix*cp(gp)+(100-P.mix)*cp(rp))/100;
   const an=r.nAdh+k,ca=r.nAdh>0&&an?cp(ac/an):null;
   const avgT=k?tm/k:P.T,tN=r.tN+nNew,Teff=tN?(r.tS+avgT*nNew)/tN:P.T;
-  const list=nNew?r.rr.concat(new Array(nNew).fill(pc.T)):r.rr;
+  const list=nNew?r.rrP.concat(new Array(nNew).fill(pc.T)):r.rrP;
   const p80=list.length?pct(list,0.8):null,ct=p80==null?null:(p80<=0?P.cap:cp(Teff/p80*100));
   return ixIdxOf([prod,ca,ct],P);
 }
