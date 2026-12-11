@@ -559,7 +559,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 11/12 15:51 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 11/12 15:06 (copia guardada del 2026-12-11). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 11/12 15:55 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 11/12 15:06 (copia guardada del 2026-12-11). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -620,7 +620,7 @@ tr.prrow{cursor:pointer}
       <p class="card-sub" style="margin-top:10px">Haz clic en un agente para ver cómo evoluciona su Index.</p>
       <details><summary>Cómo se calcula</summary><ul>
         <li><b>Index</b> = 70 % Productividad + 20 % Adherencia + 10 % Resolution time. Cada indicador se topa en 120 % antes de ponderar. Solo agentes de Addi.</li>
-        <li><b>Productividad</b> = 40 % cumplimiento de gestionados + 60 % cumplimiento de resueltos (28 % + 42 % del 70 % que pesa en el Index). Gestionados: casos distintos trabajados por día ÷ 50. Resueltos: casos que el agente cerró (último agente con gestión antes del cierre) por día ÷ 20.</li>
+        <li><b>Productividad</b> = 30 % cumplimiento de gestionados + 70 % cumplimiento de resueltos (21 % + 49 % del 70 % que pesa en el Index). Gestionados: casos distintos trabajados por día ÷ 50. Resueltos: casos que el agente cerró (último agente con gestión antes del cierre) por día ÷ 60.</li>
         <li><b>Días:</b> solo cuentan los días con al menos una gestión del agente, ajustados por las novedades (excluir día, media jornada, contar día sin gestión).</li>
         <li><b>Adherencia</b> = promedio de la adherencia diaria cargada en el rango ÷ 97 %. Los días sin dato (turno sin asistencia) no entran al promedio.</li>
         <li><b>Resolution time</b> = P80 de los días hábiles entre el ingreso y el cierre de los casos que el agente resolvió en el rango, sin descontar la espera del aliado. Solo cuentan los casos creados desde el 12 de noviembre de 2026; los creados antes no afectan este indicador en el Index (siguen viéndose en Estado general), aunque sí cuentan como resueltos. Cumplimiento = 12 ÷ P80.</li>
@@ -636,8 +636,8 @@ tr.prrow{cursor:pointer}
       <details id="ixPar"><summary>Parámetros del Index</summary>
         <div class="filterbar" style="margin-top:12px">
           <div class="field"><label for="ixG">Meta gestionados / día</label><input type="number" id="ixG" min="1" step="1" value="50"></div>
-          <div class="field"><label for="ixR">Meta resueltos / día</label><input type="number" id="ixR" min="1" step="1" value="20"></div>
-          <div class="field"><label for="ixMix">% de gestionados en Productividad</label><input type="number" id="ixMix" min="0" max="100" step="5" value="40"></div>
+          <div class="field"><label for="ixR">Meta resueltos / día</label><input type="number" id="ixR" min="1" step="1" value="60"></div>
+          <div class="field"><label for="ixMix">% de gestionados en Productividad</label><input type="number" id="ixMix" min="0" max="100" step="5" value="30"></div>
           <div class="field"><label for="ixA">Meta adherencia (%)</label><input type="number" id="ixA" min="1" step="0.5" value="97"></div>
           <div class="field"><label for="ixT">Meta P80 (días hábiles)</label><input type="number" id="ixT" min="1" step="1" value="12"></div>
           <div class="field"><label for="ixCap">Tope por indicador (%)</label><input type="number" id="ixCap" min="100" step="1" value="120"></div>
@@ -3576,7 +3576,7 @@ const ixAgents=()=>{const o=[];D.agents.forEach((n,i)=>{if(n!==OTROS&&!EXCL_SET.
 const IX_TIPO={x:'Excluir día',m:'Media jornada',c:'Contar día sin gestión'};
 function ixP(){
   const d=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)&&v>=0?v:def};
-  return{G:d('ixG',50)||50,Rm:d('ixR',20)||20,A:d('ixA',97)||97,T:d('ixT',12)||12,cap:d('ixCap',120)||120,w:[d('ixW1',70),d('ixW2',20),d('ixW3',10)],mix:Math.min(100,d('ixMix',40)),c:[d('ixC1',100),d('ixC2',108),d('ixC3',114)]};
+  return{G:d('ixG',50)||50,Rm:d('ixR',60)||60,A:d('ixA',97)||97,T:d('ixT',12)||12,cap:d('ixCap',120)||120,w:[d('ixW1',70),d('ixW2',20),d('ixW3',10)],mix:Math.min(100,d('ixMix',30)),c:[d('ixC1',100),d('ixC2',108),d('ixC3',114)]};
 }
 function ixRange(){let f=$('ixFrom').value||dataFirst,t=$('ixTo').value||dataLast;if(f>t){const x=f;f=t;t=x}return{s:dayStart(f),e:dayStart(t)+86400,f:f,t:t}}
 function ixQ(idx,P){return idx==null?0:idx<P.c[0]?4:idx<P.c[1]?3:idx<P.c[2]?2:1}
