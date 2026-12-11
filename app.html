@@ -559,7 +559,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 11/12 16:04 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 11/12 15:06 (copia guardada del 2026-12-11). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 11/12 16:08 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 11/12 16:07 (copia guardada del 2026-12-11). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -625,7 +625,7 @@ tr.prrow{cursor:pointer}
         <li><b>Adherencia</b> = promedio de la adherencia diaria cargada en el rango ÷ 97 %. Los días sin dato (turno sin asistencia) no entran al promedio.</li>
         <li><b>Resolution time</b> = P80 de los días hábiles entre el ingreso y el cierre de los casos que el agente resolvió en el rango, sin descontar la espera del aliado. Solo cuentan los casos creados desde el 12 de noviembre de 2026; los creados antes no afectan este indicador en el Index (siguen viéndose en Estado general), aunque sí cuentan como resueltos. Cumplimiento = 12 ÷ P80.</li>
         <li>Si un agente no tiene adherencia o no resolvió casos en el rango, el Index se calcula con los indicadores disponibles (los pesos se reparten) y la fila lo marca.</li>
-        <li><b>Cuartiles:</b> Q4 por debajo de 100 %, Q3 desde 100 %, Q2 desde 105 %, Q1 desde 112 %.</li>
+        <li><b>Cuartiles:</b> Q4 por debajo de 100 %, Q3 desde 100 %, Q2 desde 105 %, Q1 desde 113 %.</li>
       </ul></details>
     </div>
     <div class="card" id="ixEvo" style="margin-top:14px" hidden>
@@ -646,7 +646,7 @@ tr.prrow{cursor:pointer}
           <div class="field"><label for="ixW3">Peso Resolution time (%)</label><input type="number" id="ixW3" min="0" step="1" value="10"></div>
           <div class="field"><label for="ixC1">Q3 desde (%)</label><input type="number" id="ixC1" step="1" value="100"></div>
           <div class="field"><label for="ixC2">Q2 desde (%)</label><input type="number" id="ixC2" step="1" value="105"></div>
-          <div class="field"><label for="ixC3">Q1 desde (%)</label><input type="number" id="ixC3" step="1" value="112"></div>
+          <div class="field"><label for="ixC3">Q1 desde (%)</label><input type="number" id="ixC3" step="1" value="113"></div>
         </div>
         <p class="card-sub">Los cambios aplican solo a tu vista; los valores acordados son los que aparecen por defecto.</p>
       </details>
@@ -3576,7 +3576,7 @@ const ixAgents=()=>{const o=[];D.agents.forEach((n,i)=>{if(n!==OTROS&&!EXCL_SET.
 const IX_TIPO={x:'Excluir día',m:'Media jornada',c:'Contar día sin gestión'};
 function ixP(){
   const d=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)&&v>=0?v:def};
-  return{G:d('ixG',55)||55,Rm:d('ixR',20)||20,A:d('ixA',97)||97,T:d('ixT',12)||12,cap:d('ixCap',120)||120,w:[d('ixW1',70),d('ixW2',20),d('ixW3',10)],mix:Math.min(100,d('ixMix',30)),c:[d('ixC1',100),d('ixC2',105),d('ixC3',112)]};
+  return{G:d('ixG',55)||55,Rm:d('ixR',20)||20,A:d('ixA',97)||97,T:d('ixT',12)||12,cap:d('ixCap',120)||120,w:[d('ixW1',70),d('ixW2',20),d('ixW3',10)],mix:Math.min(100,d('ixMix',30)),c:[d('ixC1',100),d('ixC2',105),d('ixC3',113)]};
 }
 function ixRange(){let f=$('ixFrom').value||dataFirst,t=$('ixTo').value||dataLast;if(f>t){const x=f;f=t;t=x}return{s:dayStart(f),e:dayStart(t)+86400,f:f,t:t}}
 function ixQ(idx,P){return idx==null?0:idx<P.c[0]?4:idx<P.c[1]?3:idx<P.c[2]?2:1}
