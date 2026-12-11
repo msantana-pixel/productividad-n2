@@ -559,7 +559,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 11/12 11:48 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 11/12 11:33 (copia guardada del 2026-12-11). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 11/12 11:54 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 11/12 11:33 (copia guardada del 2026-12-11). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -653,7 +653,7 @@ tr.prrow{cursor:pointer}
     </div>
     <div class="card" id="ixCardAdh" style="margin-top:14px">
       <h3>Adherencia</h3>
-      <p class="card-sub">Carga el reporte de adherencia (CSV o Excel) con las columnas Agente, Adherencia (%) y Fecha. Si una fecha ya estaba cargada, la sobrescribe solo para los agentes del archivo. Se guarda en la base del artefacto y llega a la página de GitHub en el siguiente ciclo de 30 minutos.</p>
+      <p class="card-sub">Carga el reporte de adherencia (CSV o Excel) con las columnas Agente, Adherencia (%) y Fecha. El último archivo cargado reemplaza toda la adherencia anterior: cada fecha queda exactamente como viene en el archivo y las fechas que ya no estén en él se quitan (antes de guardar te muestra cuáles). Sube siempre la base unificada con todas las fechas. Se guarda en la base del artefacto y llega a la página de GitHub en el siguiente ciclo de 30 minutos.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
         <input type="file" id="ixFile" accept=".csv,.xlsx,.xls,text/csv">
         <button class="btn btn-primary" id="ixSave" type="button" disabled><span>Guardar adherencia</span></button>
@@ -3805,15 +3805,19 @@ $('ixFile').addEventListener('change',async e=>{
 });
 $('ixSave').addEventListener('click',async()=>{
   const r=IX.prev,sv=$('ixSave');if(!r||!IX.db)return;
+  /* El último archivo cargado manda: cada fecha queda exactamente como viene en el archivo y las fechas que ya no están en él se quitan */
+  const gone=Array.from(IX.adhDocs.keys()).filter(d=>!r.by.has(d)).sort();
+  if(gone.length&&!confirm('El archivo reemplaza TODA la adherencia cargada. Se van a quitar '+gone.length+' fecha'+(gone.length===1?'':'s')+' que no vienen en el archivo: '+gone.map(ixFd).join(', ')+'. ¿Continuar?'))return;
   sv.disabled=true;sv.querySelector('span').textContent='Guardando…';
   try{
     let n=0;
     for(const [date,m] of r.by){
-      const old=IX.adhDocs.get(date)||{},v=Object.assign({},old.v||{}),nm=Object.assign({},old.nm||{});
+      const v={},nm={};
       m.forEach((x,sl)=>{v[sl]=x.pct;nm[sl]=x.name;n++});
       await IX.db.doc('adh/'+date).set({d:date,v:v,nm:nm,at:Date.now(),n:Object.keys(v).length});
     }
-    toast('Adherencia guardada: '+r.by.size+' fecha'+(r.by.size===1?'':'s')+' · '+n+' registros');
+    for(const d of gone)await IX.db.doc('adh/'+d).delete();
+    toast('Adherencia reemplazada: '+r.by.size+' fecha'+(r.by.size===1?'':'s')+' · '+n+' registros'+(gone.length?' · '+gone.length+' fecha'+(gone.length===1?'':'s')+' quitada'+(gone.length===1?'':'s'):''));
     $('ixFile').value='';IX.prev=null;$('ixPrev').hidden=true;
   }catch(er){banner('No se pudo guardar la adherencia: '+esc((er&&er.message)||(er&&er.code)||'error desconocido')+'.',false);sv.disabled=false}
   sv.querySelector('span').textContent='Guardar adherencia';
