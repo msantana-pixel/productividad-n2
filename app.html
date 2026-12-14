@@ -559,7 +559,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 14/12 07:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 14/12 07:34 (copia guardada del 2026-12-14). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 14/12 07:39 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 14/12 07:34 (copia guardada del 2026-12-14). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -661,6 +661,7 @@ tr.prrow{cursor:pointer}
       <div id="ixPrev" class="sub-status" style="margin-top:12px" hidden></div>
       <div id="ixDates" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"></div>
     </div>
+    <div class="card" id="ixCardSim" style="margin-top:14px"><h3>Simulador de Index</h3><p class="card-sub">Mueve los indicadores de un agente y mira qué Index y qué cuartil tendría al cierre del mes.</p><div id="ixSimBody"></div></div>
     <div class="card" id="ixCardNov" style="margin-top:14px">
       <h3>Novedades</h3>
       <p class="card-sub">Elige el <b>alcance</b> (toda la operación, un supervisor o un agente), las fechas, el <b>indicador</b> y la <b>meta</b> con la que se medirá ese día: el Index, la productividad y el cumplimiento se recalculan sobre esa meta. Si hay varias, manda la del agente, luego la del supervisor y luego la de la operación. Se aplican en tiempo real.</p>
@@ -3671,7 +3672,7 @@ function ixRender(){
     kc('Productividad',ixFp(avg('prod')),'','Promedio de cumplimiento')+kc('Adherencia',ixFn(avg('adh')),'','% promedio · meta '+P.A+' %')+kc('Resolution time',ixFn(avg('p80')),'','P80 promedio en días hábiles · meta '+P.T);
   const th=['Agente','Líder','Cuartil','Index','Productividad','Gest. / día','% Gest.','Resu. / día','% Resu.','Días','Adherencia','Cumpl. adh.','P80 días','Cumpl. RT','Notas'];
   $('ixTbl').innerHTML='<thead><tr>'+th.map((h,i)=>'<th'+(i>1&&i<14?' class="num"':'')+'>'+h+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr class="xrow" data-a="'+r.a+'"'+(r.a===IX.sel?' style="background:var(--surface-2,rgba(127,127,127,.12))"':'')+'><td>'+esc(r.name)+'</td><td>'+esc(r.lead)+'</td><td>'+ixBadge(r.q)+'</td><td class="num"><b>'+ixFp(r.idx,2)+'</b></td><td class="num">'+ixFp(r.prod)+'</td><td class="num">'+ixFn(r.gd)+'</td><td class="num">'+ixFp(r.gp)+'</td><td class="num">'+ixFn(r.rd)+'</td><td class="num">'+ixFp(r.rp)+'</td><td class="num">'+ixFn(r.days)+'</td><td class="num">'+(r.adh==null?'—':ixFn(r.adh,2)+' %')+'</td><td class="num">'+ixFp(r.ca)+'</td><td class="num">'+ixFn(r.p80)+'</td><td class="num">'+ixFp(r.ct)+'</td><td>'+(r.miss.length?'<span style="color:var(--warning)">Sin '+r.miss.join(' ni ')+'</span>':'')+(r.nNov?(r.miss.length?' · ':'')+r.nNov+' novedad'+(r.nNov>1?'es':''):'')+(r.nMeta?((r.miss.length||r.nNov)?' · ':'')+'<span title="Hay días del período medidos con una meta ajustada" style="color:var(--blue)">meta ajustada</span>':'')+'</td></tr>').join(''):'<tr><td colspan="15" style="text-align:center;color:var(--text-3)">Sin agentes con gestión en este período.</td></tr>')+'</tbody>';
-  ixStatus();ixNvRender();ixDatesRender();ixEvoRender();
+  ixStatus();ixNvRender();ixDatesRender();ixEvoRender();try{ixSimRender()}catch(e){console.warn("sim",e)}
 }
 function ixStatus(){
   const el=$('ixStatus');let m='',cls='';
@@ -4062,6 +4063,50 @@ function ixCalcUpdate(){
 }
 document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#ixCalcCard'))ixCalcUpdate()});
 document.addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#ixCalcCard'))ixCalcUpdate()});
+
+/* ---- Simulador de Index (solo artefacto de gestión): jugar con los indicadores de un agente para ver el resultado proyectado ---- */
+IX.sm={a:null,sel:null,k:''};
+function ixSimRender(){
+  const card=$('ixCardSim');if(!card)return;
+  if(window.__PUB){card.hidden=true;return}
+  const body=$('ixSimBody'),P=ixP(),ag=ixAgents().slice().sort((x,y)=>D.agents[x].localeCompare(D.agents[y]));
+  if(!ag.length){body.innerHTML='<div class="empty">Sin agentes con datos.</div>';return}
+  const sm=IX.sm;
+  if(IX.sel!=null&&sm.sel!==IX.sel&&ag.indexOf(IX.sel)>=0){sm.a=IX.sel;sm.k=''}
+  sm.sel=IX.sel;
+  if(sm.a==null||ag.indexOf(sm.a)<0){sm.a=ag[0];sm.k=''}
+  const pr0=presetRange('thisMonth'),R={s:dayStart(pr0[0]),e:dayStart(pr0[1])+86400,f:pr0[0],t:pr0[1]};
+  const td=new Date(ixTodayIdx()*86400000),eom=Math.round(Date.UTC(td.getUTCFullYear(),td.getUTCMonth()+1,0)/86400000);
+  const B=ixBase(R,sm.a),r=ixCalc(B,sm.a,ixDayIdx(R.f),ixDayIdx(R.t),P),fut=ixProjSetup(sm.a,P,Math.max(ixDayIdx(R.t),eom)),pace=ixPace(B,sm.a,R);
+  IX.smc={r:r,fut:fut,P:P};
+  const opts=ag.map(i=>'<option value="'+i+'"'+(i===sm.a?' selected':'')+'>'+esc(D.agents[i])+'</option>').join('');
+  const head='<div class="filterbar"><div class="field"><label for="ixSimAg">Agente</label><select id="ixSimAg">'+opts+'</select></div></div>';
+  if(!r||!fut.length){body.innerHTML=head+'<div class="empty">'+(!r?'Este agente no tiene gestiones este mes.':'Ya no quedan días hábiles este mes.')+'</div>';return}
+  const g0=pace.g!=null?Math.round(pace.g):Math.round(P.G),r0=pace.r!=null?Math.round(pace.r):Math.round(P.Rm);
+  if(sm.k!==sm.a+'|'+R.f){sm.k=sm.a+'|'+R.f;sm.g=g0;sm.rr=r0;sm.adh2=Math.min(100,Math.round((pace.adh!=null?pace.adh:P.A)*10)/10);sm.T=Math.max(1,Math.round(pace.p80!=null?pace.p80:P.T))}
+  const nf1=v=>ixFn(v,1),sl=(id,l,min,max,st,v)=>'<div><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary)"><span>'+l+'</span><b id="'+id+'v" style="color:var(--text-primary);font-weight:500">'+v+'</b></div><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+st+'" value="'+v+'" style="width:100%"></div>';
+  body.innerHTML=head+'<p class="card-sub">Mes en curso. Ritmo actual (sin cierres masivos): '+(pace.g==null?'sin gestiones todavía':nf1(pace.g)+' gestionados y '+nf1(pace.r)+' resueltos al día'+(pace.adh!=null?', adherencia '+nf1(pace.adh)+' %':'')+(pace.p80!=null?', P80 de '+nf1(pace.p80)+' días':''))+'. Faltan '+fut.length+' día'+(fut.length===1?'':'s')+' hábil'+(fut.length===1?'':'es')+' hasta el '+ixFd(fut[fut.length-1].ds)+'.</p>'+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 18px">'+sl('ixsG','Gestionados / día',0,Math.max(100,Math.round(P.G*2),g0*2),1,sm.g)+sl('ixsR','Resueltos / día',0,Math.max(40,Math.round(P.Rm*2),r0*2),1,sm.rr)+sl('ixsA','Adherencia (%)',70,100,0.5,sm.adh2)+sl('ixsT','P80 de los casos que resuelva (días)',1,Math.max(30,sm.T*2),1,sm.T)+'</div>'+
+    '<div id="ixsO" style="margin-top:12px"></div>'+
+    '<p class="card-sub" style="margin-top:14px">Estimación: supone que el agente trabaja todos los días hábiles que quedan y que lo ya acumulado del mes se mantiene. Metas y pesos son los de los Parámetros del Index.</p>';
+  ixSimUpdate();
+}
+function ixSimUpdate(){
+  const C=IX.smc,sm=IX.sm;if(!C||!$('ixsG'))return;
+  const r=C.r,fut=C.fut,P=C.P;
+  sm.g=+$('ixsG').value;sm.rr=+$('ixsR').value;sm.adh2=+$('ixsA').value;sm.T=+$('ixsT').value;
+  ['ixsG','ixsR','ixsA','ixsT'].forEach(id=>{$(id+'v').textContent=ixFn(+$(id).value,id==='ixsA'?1:0)});
+  const thr={3:P.c[0],2:P.c[1],1:P.c[2]},pcm={g:sm.g,r:sm.rr,adh:sm.adh2,T:sm.T},idxs=[];
+  for(let k=1;k<=fut.length;k++)idxs.push(ixProjIdx(r,fut,k,pcm,P));
+  const fin=idxs[idxs.length-1],qf=fin==null?0:ixQ(fin,P);
+  const when=q=>{for(let k=0;k<idxs.length;k++)if(idxs[k]!=null&&idxs[k]>=thr[q])return fut[k].ds;return null};
+  const lines=[3,2,1].map(q=>{const d=when(q);return 'Q'+q+' ('+thr[q]+' %): '+(d?(r.idx!=null&&r.idx>=thr[q]?'ya lo tiene':'desde el '+ixFd(d)):'no lo alcanza en este plazo')}).join(' · ');
+  const nxt=qf>1?thr[qf-1]:null;
+  $('ixsO').innerHTML='<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap"><div><div style="font-size:12px;color:var(--text-secondary)">Index proyectado al '+ixFd(fut[fut.length-1].ds)+' (hoy '+ixFp(r.idx,2)+')</div><div style="font-size:24px;font-weight:500">'+ixFp(fin,2)+'</div></div>'+ixBadge(qf)+'<div style="font-size:13px;color:var(--text-secondary);flex:1;min-width:220px">'+lines+(nxt!=null&&fin!=null?'<br>Para el siguiente cuartil faltarían '+ixFn(nxt-fin,1)+' puntos.':'')+'</div></div>'+
+    '<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:12px;align-items:center"><span style="font-size:12px;color:var(--text-secondary);margin-right:4px">Cuartil por día</span>'+idxs.map((v,k)=>{const q=v==null?0:ixQ(v,P);return '<span class="ixq ixq'+q+'" style="min-width:0;padding:2px 6px;font-size:10.5px" title="'+esc(ixFd(fut[k].ds)+' · '+(v==null?'sin dato':ixFp(v,2)))+'">'+fut[k].ds.slice(8)+'/'+fut[k].ds.slice(5,7)+' · '+(q?'Q'+q:'–')+'</span>'}).join('')+'</div>';
+}
+document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#ixCardSim')&&e.target.type==='range')ixSimUpdate()});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='ixSimAg'){IX.sm.a=+e.target.value;IX.sm.k='';ixSimRender()}});
 
 function pubIxRender(){
   const el0=$('pubIx');if(!el0)return;
