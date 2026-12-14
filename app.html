@@ -559,7 +559,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 14/12 07:18 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 11/12 18:34 (copia guardada del 2026-12-11). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 14/12 07:26 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 11/12 18:34 (copia guardada del 2026-12-11). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3581,7 +3581,7 @@ function ixP(){
 function ixRange(){let f=$('ixFrom').value||dataFirst,t=$('ixTo').value||dataLast;if(f>t){const x=f;f=t;t=x}return{s:dayStart(f),e:dayStart(t)+86400,f:f,t:t}}
 function ixQ(idx,P){return idx==null?0:idx<P.c[0]?4:idx<P.c[1]?3:idx<P.c[2]?2:1}
 /* P80 del Index: solo casos creados desde el 12-nov-2026 (los anteriores siguen en Estado general, no en el Index) */
-const IX_P80_DESDE=Math.round(Date.parse('2026-11-12T00:00:00Z')/86400000);
+let IX_P80_DESDE=Math.round(Date.parse('2026-11-12T00:00:00Z')/86400000);
 function ixBase(R,only){
   const ag=only!=null?[only]:ixAgents(),okS=new Set(ag),m=new Map();
   const get=a=>{let o=m.get(a);if(!o){o={d:new Map(),dp:new Map(),res:[]};m.set(a,o)}return o};
@@ -3640,7 +3640,10 @@ function ixSeries(B,a,R,P,mode){
   return out;
 }
 function ixEvoDraw(cvId,stId,a,R,P,mode,B){
-  const ser=ixSeries(B,a,R,P,mode),key='ixc_'+cvId;
+  /* SOLO la gráfica: se dibuja con los parámetros anteriores (metas 50/20, mezcla 50/50, P80 desde 15-nov); el cálculo del Index y las tablas no cambian */
+  const P80bak=IX_P80_DESDE;IX_P80_DESDE=Math.round(Date.parse('2026-11-15T00:00:00Z')/86400000);
+  let ser;try{ser=ixSeries(ixBase(R,a),a,R,Object.assign({},P,{G:50,Rm:20,mix:50}),mode)}finally{IX_P80_DESDE=P80bak}
+  const key='ixc_'+cvId;
   if(charts[key]){charts[key].destroy();charts[key]=null}
   const tc=css('--text-3'),gc=css('--border');
   const line=(lbl,v,col)=>({label:lbl,data:ser.map(()=>v),borderColor:css(col),borderDash:[5,4],pointRadius:0,borderWidth:1.2,fill:false});
