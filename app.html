@@ -396,6 +396,9 @@ tr.prrow{cursor:pointer}
       <div><div class="bhead"><h3 id="subInT">Ingresados por subcategoría</h3><div class="seg-toggle basis" data-b="sub" role="group" aria-label="Base de fechas"><button class="seg-btn" data-v="in" type="button">Por ingreso</button><button class="seg-btn" data-v="ge" type="button">Por gestión</button></div></div><p class="card-sub" id="subInS">Casos creados en el rango. Respeta el filtro de agente.</p><div class="table-scroll" style="max-height:420px"><table id="tblSubIn"></table></div></div>
       <div><h3>Sin asignar por subcategoría</h3><p class="card-sub">Casos ingresados en el rango que hoy siguen sin agente.</p><div class="table-scroll" style="max-height:420px"><table id="tblSubUn"></table></div></div>
     </div>
+    <h3 style="margin-top:22px">Backlog por subcategoría</h3>
+    <p class="card-sub" id="subBkS">Casos sin resolver hoy, por subcategoría. "Pendientes de N2" son los que están en Abierto, Asignado a N2 o Esperando respuesta interna. No depende del rango; respeta equipo, líder y agente.</p>
+    <div class="table-scroll" style="max-height:420px"><table id="tblSubBk"></table></div>
     <h3 style="margin-top:22px">Resueltos por subcategoría y cumplimiento del P80</h3>
     <p class="card-sub" id="subResS">Casos resueltos en el rango, por subcategoría, y cuántos se resolvieron dentro y fuera de la meta de días hábiles (P80). Respeta los filtros de rango, equipo, líder y agente.</p>
     <div class="table-scroll" style="max-height:420px"><table id="tblSubRes"></table></div>
@@ -559,7 +562,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 15/12 08:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 15/12 08:03 (copia guardada del 2026-12-15). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 15/12 09:02 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 15/12 09:05 (copia guardada del 2026-12-15). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -2975,7 +2978,7 @@ function subRender(){
   const NOSUB='Sin subcategoría',NODB='Sin datos en Databricks';
   if(!subMap){
     const wait=subLoading?'Cargando datos de Databricks…':'Sin datos de Databricks.';
-    ['tblSubIn','tblSubUn','tblPq1','tblPq2','tblAlly'].forEach(id=>fillCount(id,'',[],{empty:wait}));
+    ['tblSubIn','tblSubUn','tblSubBk','tblPq1','tblPq2','tblAlly'].forEach(id=>fillCount(id,'',[],{empty:wait}));
     drawActor(null,wait);drawSubLine(m,wait);
   }else{
     const rSub=idxFor(skm('sub',m),'sub'),rAct=idxFor(skm('ai',m),'act'),rP1=idxFor(skm('pq1',m),'pq1'),rP2=idxFor(skm('pq2',m),'pq2'),rAl=idxFor(skm('ally',m),'ally');
@@ -2985,6 +2988,16 @@ function subRender(){
       const un=[];xSkip='sub';try{cases.forEach((c,i)=>{if(c.a<0&&!c.r&&c.c>=m.R.s&&c.c<m.R.e&&subOK(i))un.push(i)})}finally{xSkip=null}
       fillCount('tblSubUn','Subcategoría',tally(un,i=>{const r=recOf(i);return r?(r.sub||NOSUB):NODB}),{pct:true,x:'sub',empty:'No hay casos sin asignar.'});
     }
+    /* Backlog por subcategoría: mismos criterios que el KPI Backlog (no resuelto hoy, filtros de equipo/líder/agente), sin depender del rango */
+    {const filt=selAgents.size>0||scope!=='all'||lead!=='',byS=new Map();let tB=0,tN=0;
+     xSkip='sub';try{cases.forEach((c,i)=>{if(ST[c.s]==='Resuelto')return;if(filt&&!(c.a>=0&&(!selAgents.size||selAgents.has(c.a))&&inSc(c.a)))return;if(!subOK(i))return;
+       const r=recOf(i),k=r?(r.sub||NOSUB):NODB,sn=ST[c.s],n2=(sn==='Abierto'||sn==='Asignado a N2'||sn==='Esperando respuesta interna')?1:0;
+       const o=byS.get(k)||[0,0];o[0]++;o[1]+=n2;byS.set(k,o);tB++;tN+=n2})}finally{xSkip=null}
+     const L=Array.from(byS.entries()).sort((a,b)=>b[1][0]-a[1][0]||String(a[0]).localeCompare(String(b[0]),'es')),T=$('tblSubBk');
+     T.innerHTML=!tB?'<tbody><tr><td class="empty" style="text-align:center">No hay casos en backlog con los filtros actuales.</td></tr></tbody>':
+       '<thead><tr><th>Subcategoría</th><th>Backlog</th><th>%</th><th>Pendientes de N2</th></tr></thead><tbody>'+
+       L.map(p=>'<tr'+(p[0]!==NODBX?xr('sub',p[0]):'')+'><td>'+esc(p[0])+'</td><td class="mono">'+nf.format(p[1][0])+'</td><td class="mono">'+(p[1][0]/tB*100).toFixed(1).replace('.',',')+' %</td><td class="mono">'+nf.format(p[1][1])+'</td></tr>').join('')+
+       '</tbody><tfoot><tr><td>Total</td><td class="mono">'+nf.format(tB)+'</td><td class="mono">100 %</td><td class="mono">'+nf.format(tN)+'</td></tr></tfoot>'}
     drawSubLine(m);
     drawActor(tally(rAct,i=>{const r=recOf(i);if(!r)return NODB;return r.ai||'Sin actor de IA'}));
     fillCount('tblPq1','Tipo',tally(rP1,i=>{const r=recOf(i);if(!r)return NODB;return (r.pc||r.pt)?'Con PQRS':'Sin PQRS'}),{pct:true,x:'pq1'});
