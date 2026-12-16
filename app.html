@@ -523,7 +523,7 @@ tr.prrow{cursor:pointer}
       <div class="field"><span class="lbl">Visualizar por</span>
         <div class="seg-toggle" id="wfGrain"><button class="seg-btn active" data-v="hour" type="button">Hora</button><button class="seg-btn" data-v="day" type="button">Día</button><button class="seg-btn" data-v="week" type="button">Semana</button><button class="seg-btn" data-v="month" type="button">Mes</button></div></div>
       <div class="field"><span class="lbl">Casos</span>
-        <div class="seg-toggle" id="wfMetric"><button class="seg-btn active" data-v="recv" type="button">Recibidos</button><button class="seg-btn" data-v="mgd" type="button">Gestionados</button><button class="seg-btn" data-v="res" type="button">Resueltos</button><button class="seg-btn" data-v="resp" type="button">Respondidos por el comercio</button></div></div>
+        <div class="seg-toggle" id="wfMetric"><button class="seg-btn active" data-v="recv" type="button">Recibidos</button><button class="seg-btn" data-v="mgd" type="button">Gestionados</button><button class="seg-btn" data-v="res" type="button">Resueltos</button><button class="seg-btn" data-v="resp" type="button">Respondidos por el comercio</button><button class="seg-btn" data-v="respc" type="button">Respondidos y cerrados</button></div></div>
       <div class="field"><span class="lbl">Equipo</span>
         <div class="seg-toggle" id="wfTeam"><button class="seg-btn active" data-v="all" type="button">Total</button><button class="seg-btn" data-v="addi" type="button">Addi</button><button class="seg-btn" data-v="emt" type="button">Emtelco</button></div></div>
       <div class="field"><label for="wfLead">Líder</label><select id="wfLead"><option value="">Todos</option><option value="Daniel">Daniel</option><option value="Jenny">Jenny</option><option value="Miguel">Miguel</option><option value="Addi">Addi</option><option value="Emtelco">Emtelco</option></select></div>
@@ -562,7 +562,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 16/12 08:02 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 16/12 08:03 (copia guardada del 2026-12-16). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 16/12 08:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 16/12 08:03 (copia guardada del 2026-12-16). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -1263,7 +1263,7 @@ const wf={grain:'hour',metric:'recv',team:'all',lead:'',avg:false};
 const wfLeadOK=a=>wf.lead===''||(a>=0&&leadOf[a]===wf.lead);
 const wfTeamE=()=>wf.team!=='all'?wf.team:(wf.lead===''?'all':(wf.lead==='Emtelco'?'emt':'addi'));
 const WFD=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],WFDS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
-const WFN={recv:'Casos recibidos',mgd:'Casos gestionados',res:'Casos resueltos',resp:'Respondidos por el comercio'};
+const WFN={recv:'Casos recibidos',mgd:'Casos gestionados',res:'Casos resueltos',resp:'Respondidos por el comercio',respc:'Respondidos por el comercio y cerrados'};
 $('wfPreset').innerHTML=$('fPreset').innerHTML;$('wfPreset').value='l28';
 (function(){const r=presetRange('l28');$('wfFrom').value=r[0];$('wfTo').value=r[1]})();
 function wfRange(){let f=$('wfFrom').value||dataFirst,t=$('wfTo').value||dataLast;if(f>t){const x=f;f=t;t=x}return{s:dayStart(f),e:dayStart(t)+86400,f:f,t:t}}
@@ -1276,10 +1276,10 @@ function wfCell(ts,g){
 }
 function wfEvents(R){
   const ev=[],tm=wf.team,ok=a=>(tm==='all'||(a>=0&&compOf[a]===tm))&&wfLeadOK(a);
-  if(wf.metric==='resp'){
+  if(wf.metric==='resp'||wf.metric==='respc'){
     if(!segRows)return ev;
     const cw=wfEvents.cw||(wfEvents.cw=new Map());if(wfEvents.n!==cases.length||!cw.size){cw.clear();cases.forEach(c=>{if(c.w)cw.set(String(c.w).toLowerCase(),c)});wfEvents.n=cases.length}
-    segRows.forEach(r=>{if(!r.tr||r.tr<R.s||r.tr>=R.e)return;const c=r.wi?cw.get(r.wi.toLowerCase()):null;if(c&&c.a>=0){if(ok(c.a))ev.push(r.tr)}else if(tm==='all'&&wf.lead==='')ev.push(r.tr)});
+    segRows.forEach(r=>{if(!r.tr||r.tr<R.s||r.tr>=R.e)return;const c=r.wi?cw.get(r.wi.toLowerCase()):null;const cerr=wf.metric==='respc';if(cerr&&!(c&&c.r))return;if(c&&c.a>=0){if(ok(c.a))ev.push(r.tr)}else if(tm==='all'&&wf.lead==='')ev.push(r.tr)});
     return ev;
   }
   cases.forEach(c=>{
@@ -1343,10 +1343,10 @@ function wfRender(){
   rows.forEach(r=>{h+='<tr><th class="rl">'+esc(r.l)+'</th>'+cols.map(c=>tdh(r,c)).join('')+(marg?'<td class="tot">'+nf.format(rowT[r.k]||0)+'</td>':'')+'</tr>'});
   if(marg)h+='<tr><th class="rl tot">Total</th>'+cols.map(c=>'<td class="tot">'+nf.format(colT[c.k]||0)+'</td>').join('')+'<td class="tot">'+nf.format(total)+'</td></tr>';
   h+='</tbody>';
-  $('wfTbl').innerHTML=total?h:'<tbody><tr><td class="empty" style="height:auto;background:none">'+(wf.metric==='resp'&&!segRows?'Cargando los datos del seguimiento a aliados…':'Sin casos con estos filtros.')+'</td></tr></tbody>';
+  $('wfTbl').innerHTML=total?h:'<tbody><tr><td class="empty" style="height:auto;background:none">'+((wf.metric==='resp'||wf.metric==='respc')&&!segRows?'Cargando los datos del seguimiento a aliados…':'Sin casos con estos filtros.')+'</td></tr></tbody>';
   const tn={all:'Addi + Emtelco',addi:'Addi',emt:'Emtelco'}[wf.team]+(wf.lead?' · Líder '+wf.lead:'');
   $('wfTitle').textContent=WFN[wf.metric]+' · '+tn+' · por '+{hour:'hora',day:'día',week:'semana',month:'mes'}[g]+(avg?' (promedio por día, redondeado hacia arriba)':'');
-  const base={recv:'Casos creados en la cola, según su hora de creación.',res:'Casos cerrados en el rango, según su hora de cierre.',resp:'Respuestas de los comercios al seguimiento automático, según la fecha y hora en que el comercio respondió (dato del seguimiento a aliados). Con filtro de equipo o líder, se asignan al analista que tiene el caso.',mgd:'Casos que un agente trabajó. Cada caso cuenta una vez por día (en la hora de su primera gestión de ese día), o una vez por semana o mes en esas vistas, igual que la gráfica "Casos gestionados" de la otra pestaña: el total de un día coincide con ella.'}[wf.metric];
+  const base={recv:'Casos creados en la cola, según su hora de creación.',res:'Casos cerrados en el rango, según su hora de cierre.',respc:'De los casos con respuesta del comercio, los que hoy están cerrados (resueltos). Cada uno se ubica en la fecha y hora en que el comercio respondió, igual que en "Respondidos por el comercio", para poder comparar ambas vistas. Solo cuenta casos que están en la tabla principal.',resp:'Respuestas de los comercios al seguimiento automático, según la fecha y hora en que el comercio respondió (dato del seguimiento a aliados). Con filtro de equipo o líder, se asignan al analista que tiene el caso.',mgd:'Casos que un agente trabajó. Cada caso cuenta una vez por día (en la hora de su primera gestión de ese día), o una vez por semana o mes en esas vistas, igual que la gráfica "Casos gestionados" de la otra pestaña: el total de un día coincide con ella.'}[wf.metric];
   const how={hour:'Filas: día de la semana. Columnas: hora del día, 00 a 23 (Bogotá); '+(avg?'cada celda es el promedio por día de esa franja (casos ÷ cantidad de ese día de la semana en el período).':'cada celda suma las mismas franjas de todo el período.')+'',day:'Filas: semanas (lunes). Columnas: día de la semana; cada celda es un día del período.',week:'Filas: mes. Columnas: semana del mes (S1 = semanas que empiezan en lunes entre el 1 y el 7, y así sucesivamente).',month:'Filas: año. Columnas: mes.'}[g];
   $('wfSub').textContent=base+' '+how+(total?' Total: '+nf.format(total)+' casos'+(peak?' · Franja más alta: '+(g==='day'?'':peak.r.l+' · ')+(peak.c.t||peak.c.l)+' ('+fmt(peak.v)+')':'')+'.':'');
   hcRender(R,g);
@@ -1355,7 +1355,7 @@ function wfRender(){
 }
 function wfCol(){const e=wfTeamE();return e==='addi'?'--blue':e==='emt'?'--orange':'--success'}
 function wfSeg(id,key){$(id).addEventListener('click',e=>{const b=e.target.closest('.seg-btn');if(!b)return;wf[key]=key==='avg'?b.dataset.v==='avg':b.dataset.v;$(id).querySelectorAll('.seg-btn').forEach(x=>x.classList.toggle('active',x===b));wfRender()})}
-wfSeg('wfGrain','grain');wfSeg('wfMetric','metric');$('wfMetric').addEventListener('click',()=>{if(wf.metric==='resp'&&!segRows&&!segLoading&&typeof segLoad==='function')segLoad()});wfSeg('wfTeam','team');wfSeg('wfVal','avg');
+wfSeg('wfGrain','grain');wfSeg('wfMetric','metric');$('wfMetric').addEventListener('click',()=>{if((wf.metric==='resp'||wf.metric==='respc')&&!segRows&&!segLoading&&typeof segLoad==='function')segLoad()});wfSeg('wfTeam','team');wfSeg('wfVal','avg');
 $('wfLead').addEventListener('change',e=>{wf.lead=e.target.value;wfRender()});
 $('wfPreset').addEventListener('change',()=>{const r=presetRange($('wfPreset').value);if(!r)return;$('wfFrom').value=r[0];$('wfTo').value=r[1];wfRender()});
 ['wfFrom','wfTo'].forEach(id=>$(id).addEventListener('change',()=>{$('wfPreset').value='custom';wfRender()}));
@@ -3482,7 +3482,7 @@ async function segLoad(){
     const t0s=segRows.map(r=>r.t0).filter(Boolean),lo=Math.min.apply(null,t0s),hi=Math.max.apply(null,t0s);
     if(isFinite(lo)){if(!$('segFrom').value)$('segFrom').value=ymd(lo);if(!$('segTo').value)$('segTo').value=ymd(hi)}
     segMsg('ok','Seguimiento cargado: <b>'+nf.format(segRows.length)+'</b> casos. Actualizado '+fmtTs(Math.floor(Date.now()/1000))+' (hora de Bogotá).');
-    segRender();renderDetail();if(typeof pubDetRender==='function')pubDetRender();if(wf.metric==='resp')wfRender();
+    segRender();renderDetail();if(typeof pubDetRender==='function')pubDetRender();if(wf.metric==='resp'||wf.metric==='respc')wfRender();
   }catch(e){
     segMsg('err',errMsg(e)+(e&&e.step?' <span class="mono">['+esc(e.step)+']</span>':''));
   }
