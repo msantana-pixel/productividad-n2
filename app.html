@@ -562,7 +562,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 21/12 11:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 16/12 10:33 (copia guardada del 2026-12-16). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 21/12 12:02 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 16/12 10:33 (copia guardada del 2026-12-16). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -1572,12 +1572,14 @@ function prRender(){
   /* KPIs */
   const kp=(l,v,s,c)=>'<div class="kpi-card"><div class="kpi-label">'+l+'</div><div class="kpi-value '+(c||'')+'">'+v+'</div><div class="kpi-sub">'+s+'</div></div>';
   const nv=v=>v==null?'—':v;
+  const wkN=Math.max(1,((Date.parse(R.t)-Date.parse(R.f))/86400000+1)/7);
   $('prK').innerHTML=
     kp('Agentes con gestión',nf.format(rows.length),hidden?nf.format(hidden)+' ocultos por tener menos de '+minG+' casos':'Con el mínimo de casos','c-blue')+
     kp('AHT del grupo (min)',G.aht==null?'—':f1(G.aht),'Mediana, de la asignación al cambio de estado · objetivo '+aht0+' min · promedio '+(G.ahtP==null?'—':f1(G.ahtP)),G.aht==null?'':(G.aht<=aht0?'c-success':'c-critical'))+
     kp('Efectividad del grupo',G.ef==null?'—':f1(G.ef)+' %','Meta '+f1(efM)+' % ('+OR+' resueltos de '+OG+' por día)',(efM>0&&G.ef!=null)?(G.ef>=efM?'c-success':'c-critical'):'')+
     kp('Cumplimiento gestionados',G.objG==null?'—':Math.round(G.objG)+' %','Objetivo: '+(TGT?'Addi '+TGT.Addi[0]+' · Emtelco '+TGT.Emtelco[0]:OG)+' casos gestionados por día activo',G.objG==null?'':(G.objG>=100?'c-success':'c-orange'))+
     kp('Cumplimiento resueltos',G.objR==null?'—':Math.round(G.objR)+' %','Objetivo: '+(TGT?'Addi '+TGT.Addi[1]+' · Emtelco '+TGT.Emtelco[1]:OR)+' casos resueltos por día activo',G.objR==null?'':(G.objR>=100?'c-success':'c-orange'))+
+    kp('Cierres por agente por semana',(rows.length&&G.res!=null)?f1(G.res/rows.length/wkN):'—','Resueltos ÷ agentes con gestión ('+nf.format(rows.length)+') ÷ semanas del período ('+f1(wkN)+') · '+nf.format(G.res||0)+' resueltos','c-blue')+
     kp('% dentro de meta P80',G.meta==null?'—':Math.round(G.meta)+' %','Resueltos en 15 días hábiles (30 Garantía/Dev.)','')+
     kp('Ocupación del grupo',G.occ==null?'—':Math.round(G.occ)+' %',G.occ==null?'Sin datos de presencia':'Horas con actividad ÷ horas en cola · objetivo '+Math.round(P.occ*100)+' %',G.occ==null?'':(G.occ>=P.occ*100?'c-success':'c-orange'))+
     kp('Adherencia del grupo',G.adh==null?'—':f1(G.adh)+' %',G.adh==null?'Sin datos de adherencia':'Promedio de los días con turno · meta 90 %',G.adh==null?'':(G.adh>=90?'c-success':'c-critical'))+
