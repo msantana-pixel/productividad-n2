@@ -562,7 +562,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 22/12 16:02 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 22/12 16:03 (copia guardada del 2026-12-22). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 22/12 16:20 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 22/12 16:03 (copia guardada del 2026-12-22). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3595,7 +3595,7 @@ if(window.__PUBSITE)setTimeout(segLoad,0);
 else setTimeout(segLoad,4000);
 }catch(e){console.error('Seguimiento a aliados no se pudo iniciar',e)}
 /* ===== Index (Addi): productividad 70 % + adherencia 20 % + resolution time 10 % ===== */
-const IX={db:null,state:'idle',nov:new Map(),novList:[],adh:new Map(),adhDocs:new Map(),prev:null,err:'',metas:[],metaIdx:new Map()};
+const IX={got:new Set(),db:null,state:'idle',nov:new Map(),novList:[],adh:new Map(),adhDocs:new Map(),prev:null,err:'',metas:[],metaIdx:new Map()};
 const IX_IND={g:'Gestionados / día',r:'Resueltos / día',a:'Adherencia (%)',t:'P80 resolution time (días)'};
 const IX_SC={o:'Toda la operación',l:'Supervisor',a:'Agente'};
 function ixMetaBuild(){const m=new Map();IX.metas.forEach(x=>{const k=x.i+'|'+x.d;let l=m.get(k);if(!l){l=[];m.set(k,l)}l.push(x)});IX.metaIdx=m}
@@ -3692,6 +3692,7 @@ const ixFn=(v,dg)=>v==null?'—':(Math.round(v*Math.pow(10,dg==null?1:dg))/Math.
 function ixBadge(q){return q?'<span class="ixq ixq'+q+'">Q'+q+'</span>':'<span class="ixq ixq0">—</span>'}
 let ixRows=[];
 function ixRender(){
+  if(IX.state==='loading'){ixStatus();const t=$('ixTbl');if(t)t.innerHTML='<tbody><tr><td style="padding:28px;text-align:center;color:var(--text-3)">Cargando adherencia y novedades… el Index se muestra cuando todo esté cargado.</td></tr></tbody>';const k=$('ixK');if(k)k.innerHTML='';return}
   const R=ixRange(),P=ixP();
   ixRows=ixCompute(R,P);
   const lead=$('ixLead').value,q=normN($('ixQ').value||'');
@@ -3749,20 +3750,20 @@ async function ixInit(){
     db.collection('nov').onSnapshot(qs=>{
       IX.nov=new Map();IX.novList=[];
       qs.docs.forEach(d=>{const x=d.data()||{};if(!x.s||!x.d)return;IX.nov.set(x.s+'|'+x.d,x.t);IX.novList.push({id:d.id,s:x.s,n:x.n||x.s,d:x.d,t:x.t,note:x.note||''})});
-      if(IX.state==='loading')IX.state='ok';
+      IX.got.add('nov');if(IX.state==='loading'&&IX.got.size>=3)IX.state='ok';
       if(!$('tab-idx').hidden)ixRender();
     },er);
     db.collection('meta').onSnapshot(qs=>{
       IX.metas=[];
       qs.docs.forEach(d=>{const x=d.data()||{};if(!/^[ola]$/.test(x.sc||'')||!/^[grat]$/.test(x.i||'')||!x.d||x.v==null||!isFinite(Number(x.v)))return;IX.metas.push({id:d.id,sc:x.sc,k:String(x.k||''),i:x.i,d:x.d,v:Number(x.v),note:x.note||'',n:x.n||''})});
       ixMetaBuild();
-      if(IX.state==='loading')IX.state='ok';
+      IX.got.add('meta');if(IX.state==='loading'&&IX.got.size>=3)IX.state='ok';
       if(!$('tab-idx').hidden)ixRender();
     },er);
     db.collection('adh').onSnapshot(qs=>{
       IX.adh=new Map();IX.adhDocs=new Map();
       qs.docs.forEach(d=>{const x=d.data()||{};if(!x.d||!x.v)return;IX.adhDocs.set(x.d,x);Object.keys(x.v).forEach(sl=>{let m=IX.adh.get(sl);if(!m){m=new Map();IX.adh.set(sl,m)}m.set(x.d,x.v[sl])})});
-      if(IX.state==='loading')IX.state='ok';
+      IX.got.add('adh');if(IX.state==='loading'&&IX.got.size>=3)IX.state='ok';
       if(!$('tab-idx').hidden)ixRender();
     },er);
   }catch(e){er(e)}
