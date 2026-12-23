@@ -562,7 +562,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 23/12 08:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 23/12 08:04 (copia guardada del 2026-12-23). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 23/12 09:02 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 23/12 09:03 (copia guardada del 2026-12-23). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3875,7 +3875,7 @@ $('ixDates').addEventListener('click',async e=>{
 /* ---- Novedades ---- */
 (function(){
   const o=ixAgents().map(a=>D.agents[a]).sort((a,b)=>a.localeCompare(b,'es'));
-  $('ixNvAg').innerHTML='<option value="">Elige un agente…</option>'+o.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+  $('ixNvAg').innerHTML='<option value="">Elige un agente…</option><option value="__all__">★ Todos los analistas</option>'+o.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
   const t=ymd(Math.floor(Date.now()/1000));$('ixNvF').value=t;$('ixNvT').value=t;
 })();
 function ixMtFill(){const sc=$('ixMtSc').value,w=ixMtWho(sc);$('ixMtWhoF').hidden=sc==='o';$('ixMtWho').innerHTML=w.map(p=>'<option value="'+esc(p[0])+'">'+esc(p[1])+'</option>').join('')}
@@ -3905,15 +3905,18 @@ $('ixMtTbl').addEventListener('click',async e=>{
 $('ixNvAdd').addEventListener('click',async()=>{
   if(!IX.db){toast('La base de datos no está disponible.');return}
   const n=$('ixNvAg').value,f=$('ixNvF').value,t=$('ixNvT').value||f,tp=$('ixNvTp').value,note=$('ixNvN').value.trim();
-  if(!n||!f){toast('Elige el agente y la fecha.');return}
+  if(!n||!f){toast('Elige el agente (o "Todos los analistas") y la fecha.');return}
   const d0=ixDayIdx(f),d1=ixDayIdx(t);
   if(d1<d0){toast('La fecha final es anterior a la inicial.');return}
   if(d1-d0>62){toast('Máximo 63 días por novedad.');return}
+  const all=n==='__all__',names=all?ixAgents().map(a=>D.agents[a]):[n];
+  if(all&&!confirm('¿Aplicar esta novedad a TODOS los analistas ('+names.length+') del '+ixFd(f)+' al '+ixFd(t)+'?'))return;
   const btn=$('ixNvAdd');btn.disabled=true;
   try{
-    const sl=ixSlug(n);
-    for(let d=d0;d<=d1;d++){const ds=ixDate(d);await IX.db.doc('nov/'+sl+'_'+ds).set({s:sl,n:n,d:ds,t:tp,note:note,at:Date.now()})}
-    toast('Novedad guardada ('+(d1-d0+1)+' día'+(d1>d0?'s':'')+').');$('ixNvN').value='';
+    const jobs=[];
+    names.forEach(nm=>{const sl=ixSlug(nm);for(let d=d0;d<=d1;d++){const ds=ixDate(d);jobs.push(['nov/'+sl+'_'+ds,{s:sl,n:nm,d:ds,t:tp,note:note,at:Date.now()}])}});
+    for(let i=0;i<jobs.length;i+=20)await Promise.all(jobs.slice(i,i+20).map(j=>IX.db.doc(j[0]).set(j[1])));
+    toast('Novedad guardada ('+(all?names.length+' analistas, ':'')+(d1-d0+1)+' día'+(d1>d0?'s':'')+').');$('ixNvN').value='';
   }catch(er){banner('No se pudo guardar la novedad: '+esc((er&&er.message)||(er&&er.code)||'error desconocido')+'.',false)}
   btn.disabled=false;
 });
