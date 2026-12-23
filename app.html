@@ -562,7 +562,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 23/12 11:05 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 23/12 10:35 (copia guardada del 2026-12-23). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 23/12 11:27 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 23/12 10:35 (copia guardada del 2026-12-23). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3871,11 +3871,21 @@ $('ixFile').addEventListener('change',async e=>{
     if(!IX.db)pv.innerHTML+='<br><span style="color:var(--critical)">Sin acceso a la base de datos: no se puede guardar.</span>';
   }catch(er){pv.innerHTML='<span style="color:var(--critical)">'+esc(er.message||String(er))+'</span>'}
 });
+/* Confirmación dentro de la página (el artefacto no puede mostrar confirm() nativo) */
+function ixConfirm(msg){return new Promise(res=>{
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  const bx=document.createElement('div');bx.style.cssText='background:var(--surface,#fff);color:var(--text,#111);max-width:440px;width:100%;border-radius:14px;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.35);font-size:14px;line-height:1.45';
+  const p=document.createElement('p');p.style.cssText='margin:0 0 18px';p.textContent=msg;
+  const r=document.createElement('div');r.style.cssText='display:flex;gap:10px;justify-content:flex-end';
+  const done=v=>{o.remove();res(v)};
+  const c=document.createElement('button');c.type='button';c.className='btn';c.textContent='Cancelar';c.onclick=()=>done(false);
+  const a=document.createElement('button');a.type='button';a.className='btn primary';a.textContent='Continuar';a.onclick=()=>done(true);
+  r.append(c,a);bx.append(p,r);o.append(bx);o.addEventListener('click',e=>{if(e.target===o)done(false)});document.body.append(o);a.focus()})}
 $('ixSave').addEventListener('click',async()=>{
   const r=IX.prev,sv=$('ixSave');if(!r||!IX.db)return;
   /* El último archivo cargado manda: cada fecha queda exactamente como viene en el archivo y las fechas que ya no están en él se quitan */
   const gone=Array.from(IX.adhDocs.keys()).filter(d=>!r.by.has(d)).sort();
-  if(gone.length&&!confirm('El archivo reemplaza TODA la adherencia cargada. Se van a quitar '+gone.length+' fecha'+(gone.length===1?'':'s')+' que no vienen en el archivo: '+gone.map(ixFd).join(', ')+'. ¿Continuar?'))return;
+  if(gone.length&&!(await ixConfirm('El archivo reemplaza TODA la adherencia cargada. Se van a quitar '+gone.length+' fecha'+(gone.length===1?'':'s')+' que no vienen en el archivo: '+gone.map(ixFd).join(', ')+'. ¿Continuar?')))return;
   sv.disabled=true;sv.querySelector('span').textContent='Guardando…';
   try{
     let n=0;
@@ -3892,7 +3902,7 @@ $('ixSave').addEventListener('click',async()=>{
 });
 $('ixDates').addEventListener('click',async e=>{
   const b=e.target.closest('.ix-x');if(!b||!IX.db)return;
-  if(!confirm('¿Quitar la adherencia cargada del '+ixFd(b.dataset.d)+'? Se borra para todos los agentes de esa fecha.'))return;
+  if(!(await ixConfirm('¿Quitar la adherencia cargada del '+ixFd(b.dataset.d)+'? Se borra para todos los agentes de esa fecha.')))return;
   try{await IX.db.doc('adh/'+b.dataset.d).delete();toast('Fecha quitada.')}catch(er){banner('No se pudo quitar: '+esc((er&&er.message)||'error')+'.',false)}
 });
 /* ---- Novedades ---- */
@@ -3933,7 +3943,7 @@ $('ixNvAdd').addEventListener('click',async()=>{
   if(d1<d0){toast('La fecha final es anterior a la inicial.');return}
   if(d1-d0>62){toast('Máximo 63 días por novedad.');return}
   const all=n==='__all__',names=all?ixAgents().map(a=>D.agents[a]):[n];
-  if(all&&!confirm('¿Aplicar esta novedad a TODOS los analistas ('+names.length+') del '+ixFd(f)+' al '+ixFd(t)+'?'))return;
+  if(all&&!(await ixConfirm('¿Aplicar esta novedad a TODOS los analistas ('+names.length+') del '+ixFd(f)+' al '+ixFd(t)+'?')))return;
   const btn=$('ixNvAdd');btn.disabled=true;
   try{
     const jobs=[];
