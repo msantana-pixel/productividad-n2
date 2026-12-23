@@ -562,7 +562,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 23/12 07:11 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 22/12 16:33 (copia guardada del 2026-12-22). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 23/12 07:12 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 22/12 16:33 (copia guardada del 2026-12-22). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3613,7 +3613,7 @@ function ixP(){
   const d=(id,def)=>{const v=parseFloat($(id).value);return isFinite(v)&&v>=0?v:def};
   return{G:d('ixG',55)||55,Rm:d('ixR',20)||20,A:d('ixA',97)||97,T:d('ixT',15)||15,cap:d('ixCap',120)||120,w:[d('ixW1',70),d('ixW2',20),d('ixW3',10)],mix:Math.min(100,d('ixMix',30)),c:[d('ixC1',100),d('ixC2',105),d('ixC3',113)]};
 }
-function ixRange(){let f=$('ixFrom').value||dataFirst,t=$('ixTo').value||dataLast;if(f>t){const x=f;f=t;t=x}return{s:dayStart(f),e:dayStart(t)+86400,f:f,t:t}}
+function ixRange(){let f=$('ixFrom').value||dataFirst,t=$('ixTo').value||dataLast;/* El Index no cuenta días posteriores al último con datos (si no, el día de hoy sin gestión diluye los promedios) */if(t>dataLast){t=dataLast;$('ixTo').value=t}if(f>dataLast)f=dataLast;if(f>t){const x=f;f=t;t=x}return{s:dayStart(f),e:dayStart(t)+86400,f:f,t:t}}
 function ixQ(idx,P){return idx==null?0:idx<P.c[0]?4:idx<P.c[1]?3:idx<P.c[2]?2:1}
 /* P80 del Index: solo casos creados desde el 20-nov-2026 (los anteriores siguen en Estado general, no en el Index) */
 let IX_P80_DESDE=Math.round(Date.parse('2026-11-20T00:00:00Z')/86400000);
@@ -3972,7 +3972,7 @@ IX.pubMode='d';
 IX.pf=null;
 function pubIxRange(){
   const P0=IX.pf||(IX.pf=(function(){const r=presetRange('thisMonth');return{p:'thisMonth',f:r[0],t:r[1]}})());
-  let f=P0.f||dataFirst,t=P0.t||dataLast;if(f>t){const x=f;f=t;t=x}
+  if(P0.t&&P0.t>dataLast)P0.t=dataLast;let f=P0.f||dataFirst,t=P0.t||dataLast;if(t>dataLast)t=dataLast;if(f>dataLast)f=dataLast;if(f>t){const x=f;f=t;t=x}
   return{s:dayStart(f),e:dayStart(t)+86400,f:f,t:t};
 }
 function pubIxBar(el){
