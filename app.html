@@ -562,7 +562,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 23/12 15:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 23/12 15:33 (copia guardada del 2026-12-23). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 23/12 16:03 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 23/12 16:04 (copia guardada del 2026-12-23). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -1471,6 +1471,12 @@ $('prPreset').innerHTML=$('fPreset').innerHTML;$('prPreset').value='l28';
 function prRange(){let f=$('prFrom').value||dataFirst,t=$('prTo').value||dataLast;if(f>t){const x=f;f=t;t=x}return{s:dayStart(f),e:dayStart(t)+86400,f:f,t:t}}
 function prMed(a){const v=a.filter(x=>x!=null&&isFinite(x));return v.length?pct(v,0.5):null}
 function prRender(){
+  /* No se muestra nada hasta que termine de cargar Databricks (estado y cierres): así el primer número que ves es el final y no cambia después */
+  if(!window.__subSettled){
+    const T0=$('prTbl');if(T0)T0.innerHTML='<tbody><tr><td style="padding:28px;text-align:center;color:var(--text-3)">Cargando datos de Databricks… los indicadores se muestran cuando todo esté cargado, para que no cambien después.</td></tr></tbody>';
+    if(window.__PUB){const h0=$('pubHint'),f0=$('prFicha');if(f0)f0.hidden=true;if(h0){h0.textContent='Cargando datos… tus indicadores se muestran cuando termine, para que no cambien después.';h0.hidden=false}}
+    return;
+  }
   const R=prRange(),P=hcPar();
   const aht0=parseFloat($('prAht').value)>0?parseFloat($('prAht').value):8,OG=parseFloat($('prOG').value)>0?parseFloat($('prOG').value):45,OR=parseFloat($('prOR').value)>0?parseFloat($('prOR').value):15,efM=parseFloat($('prEf').value)>0?parseFloat($('prEf').value):OR/OG*100,minG=Math.max(0,parseInt($('prMin').value)||0);
   const tm=pr.team,ok=a=>a>=0&&D.agents[a]!==OTROS&&!EXCL_SET.has(normN(D.agents[a]))&&(tm==='all'||compOf[a]===tm)&&(pr.lead===''||leadOf[a]===pr.lead)&&(pr.ag==null||a===pr.ag);
@@ -1627,6 +1633,7 @@ $('prPreset').addEventListener('change',()=>{const r=presetRange($('prPreset').v
 ['prFrom','prTo'].forEach(id=>$(id).addEventListener('change',()=>{$('prPreset').value='custom';prRender()}));
 /* Versión pública (window.__PUB): el selector de agente abre su ficha en la página, comparada con la mediana de su equipo; sin agente no se muestra nada */
 function prFichaSync(){
+  if(!window.__subSettled){const h0=$('pubHint'),f0=$('prFicha');if(f0)f0.hidden=true;if(h0){h0.textContent='Cargando datos… tus indicadores se muestran cuando termine, para que no cambien después.';h0.hidden=false}return}
   pubDetRender();
   if(typeof pubIxRender==='function')pubIxRender();
   const hint=$('pubHint'),fi=$('prFicha');
@@ -2500,7 +2507,7 @@ async function loadSub(){
   }catch(e){
     subMap=null;wMap=null;fillSubFilter();applyStatus();setSub('err',errMsg(e)+(e&&e.code?' <span class="mono">['+esc(e.step||'')+' '+esc(e.code)+']</span>':''),(e&&e.sample)||(e&&e.result?JSON.stringify(e.result).slice(0,700):null));
   }
-  subLoading=false;subSettled=true;render();try{if(!$("tab-idx").hidden)ixRender()}catch(e){}
+  subLoading=false;subSettled=true;window.__subSettled=true;render();try{prRender()}catch(e){console.warn('prRender',e)}try{if(!$("tab-idx").hidden)ixRender()}catch(e){}
 }
 function recOf(i){if(!subMap)return null;const c=cases[i];return (wMap&&c.w&&wMap.get(String(c.w).toLowerCase()))||subMap.get(c.k)||null}
 function fmtTs(sec){const d=new Date((sec-OFF)*1000);return p2(d.getUTCDate())+'/'+p2(d.getUTCMonth()+1)+'/'+d.getUTCFullYear()+' '+p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())}
