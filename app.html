@@ -562,7 +562,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 23/12 11:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 23/12 11:33 (copia guardada del 2026-12-23). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 23/12 12:05 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 23/12 12:06 (copia guardada del 2026-12-23). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -623,7 +623,7 @@ tr.prrow{cursor:pointer}
       <p class="card-sub" style="margin-top:10px">Haz clic en un agente para ver cómo evoluciona su Index.</p>
       <details><summary>Cómo se calcula</summary><ul>
         <li><b>Index</b> = 70 % Productividad + 20 % Adherencia + 10 % Resolution time. Cada indicador se topa en 120 % antes de ponderar. Solo agentes de Addi.</li>
-        <li><b>Productividad</b> = 30 % cumplimiento de gestionados + 70 % cumplimiento de resueltos (21 % + 49 % del 70 % que pesa en el Index). Gestionados: casos distintos trabajados por día ÷ 55. Resueltos: casos que el agente cerró (último agente con gestión antes del cierre) por día ÷ 20. <b>Tope del 120 %:</b> para el equipo de Miguel el tope se aplica solo a la Productividad ya combinada (gestionados y resueltos se arrastran entre sí sin tope individual); para los demás equipos el tope se aplica a cada uno de los dos cumplimientos antes de combinarlos.</li>
+        <li><b>Productividad</b> = 30 % cumplimiento de gestionados + 70 % cumplimiento de resueltos (21 % + 49 % del 70 % que pesa en el Index). Gestionados: casos distintos trabajados por día ÷ 55. Resueltos: casos que el agente cerró (último agente con gestión antes del cierre) por día ÷ 20.</li>
         <li><b>Días:</b> solo cuentan los días con al menos una gestión del agente, ajustados por las novedades (excluir día, media jornada, contar día sin gestión).</li>
         <li><b>Adherencia</b> = promedio de la adherencia diaria cargada en el rango ÷ 97 %. Los días sin dato (turno sin asistencia) no entran al promedio.</li>
         <li><b>Resolution time</b> = P80 de los días hábiles entre el ingreso y el cierre de los casos que el agente resolvió en el rango, sin descontar la espera del aliado. Solo cuentan los casos creados desde el 20 de noviembre de 2026; los creados antes no afectan este indicador en el Index (siguen viéndose en Estado general), aunque sí cuentan como resueltos. Cumplimiento = meta ÷ P80 (meta 15 días hábiles).</li>
@@ -3657,10 +3657,9 @@ function ixBase(R,only){
   return{m:m,ag:ag};
 }
 /* Index de un agente para los días d0..d1 (índices de día), con los datos de ixBase */
-/* Productividad: equipo de Miguel = mezcla 30/70 SIN tope en gestionados y resueltos y el tope solo sobre el resultado; el resto de equipos mantiene el tope en cada componente */
+/* Productividad: mezcla 30/70 con el tope aplicado a cada componente (gestionados y resueltos) antes de combinarlos */
 function ixProd(a,gp,rp,P){
   if(gp==null)return null;
-  if(leadOf[a]==='Miguel')return Math.min(P.cap,(P.mix*gp+(100-P.mix)*rp)/100);
   const cp=v=>v==null?null:Math.min(P.cap,v);
   return (P.mix*cp(gp)+(100-P.mix)*cp(rp))/100;
 }
