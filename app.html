@@ -562,7 +562,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 26/12 08:30 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 26/12 08:31 (copia guardada del 2026-12-26). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 26/12 09:38 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 26/12 09:39 (copia guardada del 2026-12-26). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -2684,7 +2684,7 @@ function gbHtml(gb){if(!gb)return '—';return gb.split(', ').map(n=>agIdxByName
 /* ---- Detalle por caso: filtros por columna (tipo Excel) y reasignación masiva de los casos filtrados ---- */
 const DF={f:{},sort:null};let detBase=[];
 const RS_OK=['jgonzales@addi.com','dverano@addi.com'];
-const RS={picked:0,allowed:false,id:'',lotes:[],byW:new Map(),sending:false,cur:null,watching:false};
+const RS={picked:0,allowed:false,id:'',lotes:[],byW:new Map(),infoW:new Map(),sending:false,cur:null,watching:false};
 const DSPEC=[
   {k:'k',l:'Caso',t:'text',g:o=>o.k},
   {k:'age',l:'Días hábiles',t:'num',g:o=>o.age},
@@ -2702,7 +2702,9 @@ const DSPEC=[
   {k:'sub',l:'Subcategoría',t:'set',g:o=>o.sub||'—'},
   {k:'ally',l:'Aliado (ally slug)',t:'set',g:o=>o.ally||'—'},
   {k:'seg',l:'Seguimiento',t:'set',g:o=>o.sg?((SEG_EST[o.sg.est]||[o.sg.est])[0]):'—'},
-  {k:'rsg',l:'Reasignación',t:'set',g:o=>o.rsg}
+  {k:'rsg',l:'Reasignación',t:'set',g:o=>o.rsg},
+  {k:'rsf',l:'Última reasignación',t:'date',g:o=>o.rsf},
+  {k:'rsl',l:'Lote',t:'set',g:o=>o.rsl}
 ];
 const dfSpec=k=>DSPEC.find(x=>x.k===k);
 function dfPass(o,skip){
@@ -2850,13 +2852,16 @@ async function rsSend(){
   banner(sent?'Lote '+id+' guardado ('+nf.format(items.length)+' casos) y enviado a Claude para ejecutarlo en Genesys. Verás el resultado en la columna Reasignación.':'Lote '+id+' guardado ('+nf.format(items.length)+' casos). Queda pendiente de ejecución; el resultado aparecerá en la columna Reasignación.',false);
 }
 function rsIndex(){
-  const m=new Map();
+  const m=new Map(),inf=new Map();
   RS.lotes.slice().sort((a,b)=>a.at-b.at).forEach(l=>{
+    {const tl=(typeof l.ejecutadoAt==='number'&&l.ejecutadoAt>0?l.ejecutadoAt:l.at)/1000,idl=String(l.id||'');
+    if(l.estado==='ejecutado'&&Array.isArray(l.omit)&&Array.isArray(l.items)){const om=new Set(l.omit.map(r=>String(r[0]).toLowerCase()));l.items.forEach(it=>{const w=String(it[0]).toLowerCase();if(!om.has(w))inf.set(w,{t:tl,id:idl})})}
+    else if(l.estado==='ejecutado'&&Array.isArray(l.res))l.res.forEach(r=>{if(r[1]==='ok')inf.set(String(r[0]).toLowerCase(),{t:tl,id:idl})})}
     if(l.estado==='ejecutado'&&Array.isArray(l.omit)&&Array.isArray(l.items)){l.items.forEach(it=>m.set(String(it[0]).toLowerCase(),'Reasignado'));l.omit.forEach(r=>m.set(String(r[0]).toLowerCase(),'Omitido: '+(r[1]||'')))}
     else if(l.estado==='ejecutado'&&Array.isArray(l.res))l.res.forEach(r=>m.set(String(r[0]).toLowerCase(),r[1]==='ok'?'Reasignado':'Omitido: '+(r[2]||'')));
     else if(Array.isArray(l.items))l.items.forEach(it=>m.set(String(it[0]).toLowerCase(),'Pendiente'));
   });
-  RS.byW=m;
+  RS.byW=m;RS.infoW=inf;
 }
 function rsRenderLotes(){
   const el=$('rsList');if(!el)return;
@@ -2926,7 +2931,7 @@ async function rsImport(file){
 function renderDetail(){
   const m=lastM;if(!m)return;
   const q=detQ.trim().toLowerCase(),HP=hcPar();
-  let rows=idxFor(m,'det').map(i=>{const c=cases[i],r=recOf(i);const gi=gestInfo(c,m.R);const age=c.r?resBiz(c):ageOfCase(c),thr=isGD(i)?HP.tG:HP.tR,venc=!c.r&&age>thr,rs=c.w?RS.byW.get(String(c.w).toLowerCase()):null;return{gl:gi.last,gb:gi.by,k:c.k,sid:r?r.sid:'',cid:r?r.cid:'',ag:c.a>=0?D.agents[c.a]:'Sin asignar',eq:c.a>=0?(compOf[c.a]==='addi'?'Addi':'Emtelco'):'—',ld:c.a>=0?leadOf[c.a]:'—',st:ST[c.s],cr:c.c,cl:c.r,sub:r?(r.sub||'Sin subcategoría'):'',ally:r?(r.ally||''):'',iids:r?(r.iids||[]):[],ii:r?(r.ii||[]):[],wid:c.w||'',sg:(segMap&&c.w)?(segMap.get(String(c.w).toLowerCase())||null):null,age:age,thr:thr,venc:venc,vl:c.r?'Resuelto':(venc?'Vencido':'En plazo'),vd:venc?age-thr:0,rsg:rs||'—',ci:i}});
+  let rows=idxFor(m,'det').map(i=>{const c=cases[i],r=recOf(i);const gi=gestInfo(c,m.R);const age=c.r?resBiz(c):ageOfCase(c),thr=isGD(i)?HP.tG:HP.tR,venc=!c.r&&age>thr,rs=c.w?RS.byW.get(String(c.w).toLowerCase()):null;return{gl:gi.last,gb:gi.by,k:c.k,sid:r?r.sid:'',cid:r?r.cid:'',ag:c.a>=0?D.agents[c.a]:'Sin asignar',eq:c.a>=0?(compOf[c.a]==='addi'?'Addi':'Emtelco'):'—',ld:c.a>=0?leadOf[c.a]:'—',st:ST[c.s],cr:c.c,cl:c.r,sub:r?(r.sub||'Sin subcategoría'):'',ally:r?(r.ally||''):'',iids:r?(r.iids||[]):[],ii:r?(r.ii||[]):[],wid:c.w||'',sg:(segMap&&c.w)?(segMap.get(String(c.w).toLowerCase())||null):null,age:age,thr:thr,venc:venc,vl:c.r?'Resuelto':(venc?'Vencido':'En plazo'),vd:venc?age-thr:0,rsg:rs||'—',rsf:(RS.infoW.get(String(c.w||'').toLowerCase())||{}).t||0,rsl:(RS.infoW.get(String(c.w||'').toLowerCase())||{}).id||'—',ci:i}});
   rows.forEach(o=>{o.gt='—';if(o.sg&&o.sg.tr)o.gt=cases[o.ci].t.some(t=>t[0]*3600+OFF>=o.sg.tr)?'Sí':'No'});
   if(detMode==='seg')rows=rows.filter(o=>o.sg);
   if(q)rows=rows.filter(o=>(o.k+' '+o.sid+' '+o.cid+' '+o.ag+' '+o.gb+' '+o.st+' '+o.sub+' '+o.ally+(o.sg?' '+((SEG_EST[o.sg.est]||[o.sg.est])[0])+' '+o.sg.al.join(' '):'')).toLowerCase().indexOf(q)>=0);
@@ -2941,8 +2946,8 @@ function renderDetail(){
   const th=(k,l)=>{const sp=k&&dfSpec(k);return '<th'+(sp?' class="dfh"':'')+'>'+l+(DF.sort&&DF.sort.k===k?(DF.sort.d>0?' ▲':' ▼'):'')+(sp?' <button type="button" class="dfb'+(DF.f[k]?' on':'')+'" data-dk="'+k+'" aria-label="Filtrar '+l+'" title="Filtrar">'+(DF.f[k]?'▼':'▾')+'</button>':'')+'</th>'};
   const vcell=o=>o.venc?'<td class="mono vcell">Vencido +'+o.vd+' d</td>':'<td class="mono" style="color:var(--text-3)">'+(o.vl==='Resuelto'?'Resuelto':'En plazo')+'</td>';
   $('tblDet').innerHTML=!shown.length?'<thead><tr>'+th('k','Caso')+th('age','Días hábiles')+th('vl','Vencido')+th('ag','Agente actual')+th('st','Estado')+th('sub','Subcategoría')+'</tr></thead><tbody><tr><td class="empty" colspan="6" style="text-align:center">'+(detMode==='seg'&&!segMap?'Cargando el seguimiento desde Databricks…':'Sin casos para este rango, búsqueda o filtros.')+'</td></tr></tbody>':
-    '<thead><tr>'+(rsCan()?'<th style="width:28px"><input type="checkbox" id="rspkAll" title="Marcar todos los casos mostrados"'+(shown.length&&shown.every(o=>RS.pick.has(o.ci))?' checked':'')+'></th>':'')+th('k','Caso')+th('age','Días hábiles')+th('vl','Vencido')+th('gl','Última gestión')+th('gb','Gestionado por')+th('sid','Suborden')+th('cid','Cédula')+th('ag','Agente actual')+th('eq','Equipo')+th('ld','Líder')+th('st','Estado')+th('cr','Ingreso')+th('cl','Cierre')+th('sub','Subcategoría')+th('ally','Aliado (ally slug)')+'<th>Interacción</th><th>Work item</th>'+th('seg','Seguimiento')+'<th>S1</th><th>S2</th><th>SMS</th><th>Respuesta del aliado</th><th>Devuelto N2</th><th>Gestión tras respuesta</th><th>Alertas</th>'+th('rsg','Reasignación')+'</tr></thead><tbody>'+
-    shown.map(o=>'<tr>'+(rsCan()?'<td><input type="checkbox" class="rspk" data-ci="'+o.ci+'"'+(RS.pick.has(o.ci)?' checked':'')+'></td>':'')+'<td class="mono">'+esc(o.k)+'</td><td class="mono">'+o.age+'</td>'+vcell(o)+'<td class="mono">'+(o.gl?fmtHr(o.gl):'—')+'</td><td>'+gbHtml(o.gb)+'</td><td class="mono">'+(esc(o.sid)||'—')+'</td><td class="mono">'+(esc(o.cid)||'—')+'</td>'+xc('agent',cases[o.ci].a>=0?cases[o.ci].a:null,esc(o.ag))+xc('scope',o.eq==='Addi'?'addi':(o.eq==='Emtelco'?'emt':null),o.eq)+xc('lead',o.ld==='—'?null:o.ld,esc(o.ld))+xc('status',o.st,esc(o.st))+'<td class="mono">'+fmtTs(o.cr)+'</td><td class="mono">'+(o.cl?fmtTs(o.cl):'—')+'</td>'+xc('sub',o.sub||null,esc(o.sub)||'—')+xc('ally',o.ally||null,esc(o.ally)||'—','mono')+'<td>'+ixCell(o)+'</td><td>'+(o.wid?glink(o.wid,'Abrir'):'—')+'</td>'+(o.sg?'<td>'+esc((SEG_EST[o.sg.est]||[o.sg.est])[0])+'</td><td class="mono">'+segTp(o.sg.t1,o.sg.k1)+'</td><td class="mono">'+segTp(o.sg.t2,o.sg.k2)+'</td><td class="mono">'+(o.sg.sms?o.sg.sms+(o.sg.ts?' · '+fmtTs(o.sg.ts):''):'—')+'</td><td class="mono">'+(o.sg.tr?fmtTs(o.sg.tr):'—')+'</td><td class="mono">'+(o.sg.td?fmtTs(o.sg.td):'—')+'</td><td>'+o.gt+'</td><td>'+(o.sg.al.length?esc(o.sg.al.join(' | ')):'—')+'</td>':'<td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>')+'<td>'+esc(o.rsg)+'</td></tr>').join('')+'</tbody>';
+    '<thead><tr>'+(rsCan()?'<th style="width:28px"><input type="checkbox" id="rspkAll" title="Marcar todos los casos mostrados"'+(shown.length&&shown.every(o=>RS.pick.has(o.ci))?' checked':'')+'></th>':'')+th('k','Caso')+th('age','Días hábiles')+th('vl','Vencido')+th('gl','Última gestión')+th('gb','Gestionado por')+th('sid','Suborden')+th('cid','Cédula')+th('ag','Agente actual')+th('eq','Equipo')+th('ld','Líder')+th('st','Estado')+th('cr','Ingreso')+th('cl','Cierre')+th('sub','Subcategoría')+th('ally','Aliado (ally slug)')+'<th>Interacción</th><th>Work item</th>'+th('seg','Seguimiento')+'<th>S1</th><th>S2</th><th>SMS</th><th>Respuesta del aliado</th><th>Devuelto N2</th><th>Gestión tras respuesta</th><th>Alertas</th>'+th('rsg','Reasignación')+th('rsf','Última reasignación')+th('rsl','Lote')+'</tr></thead><tbody>'+
+    shown.map(o=>'<tr>'+(rsCan()?'<td><input type="checkbox" class="rspk" data-ci="'+o.ci+'"'+(RS.pick.has(o.ci)?' checked':'')+'></td>':'')+'<td class="mono">'+esc(o.k)+'</td><td class="mono">'+o.age+'</td>'+vcell(o)+'<td class="mono">'+(o.gl?fmtHr(o.gl):'—')+'</td><td>'+gbHtml(o.gb)+'</td><td class="mono">'+(esc(o.sid)||'—')+'</td><td class="mono">'+(esc(o.cid)||'—')+'</td>'+xc('agent',cases[o.ci].a>=0?cases[o.ci].a:null,esc(o.ag))+xc('scope',o.eq==='Addi'?'addi':(o.eq==='Emtelco'?'emt':null),o.eq)+xc('lead',o.ld==='—'?null:o.ld,esc(o.ld))+xc('status',o.st,esc(o.st))+'<td class="mono">'+fmtTs(o.cr)+'</td><td class="mono">'+(o.cl?fmtTs(o.cl):'—')+'</td>'+xc('sub',o.sub||null,esc(o.sub)||'—')+xc('ally',o.ally||null,esc(o.ally)||'—','mono')+'<td>'+ixCell(o)+'</td><td>'+(o.wid?glink(o.wid,'Abrir'):'—')+'</td>'+(o.sg?'<td>'+esc((SEG_EST[o.sg.est]||[o.sg.est])[0])+'</td><td class="mono">'+segTp(o.sg.t1,o.sg.k1)+'</td><td class="mono">'+segTp(o.sg.t2,o.sg.k2)+'</td><td class="mono">'+(o.sg.sms?o.sg.sms+(o.sg.ts?' · '+fmtTs(o.sg.ts):''):'—')+'</td><td class="mono">'+(o.sg.tr?fmtTs(o.sg.tr):'—')+'</td><td class="mono">'+(o.sg.td?fmtTs(o.sg.td):'—')+'</td><td>'+o.gt+'</td><td>'+(o.sg.al.length?esc(o.sg.al.join(' | ')):'—')+'</td>':'<td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>')+'<td>'+esc(o.rsg)+'</td><td class="mono">'+(o.rsf?fmtTs(o.rsf):'—')+'</td><td class="mono">'+esc(o.rsl)+'</td></tr>').join('')+'</tbody>';
   $('btnMore').hidden=rows.length<=shown.length;
 }
 $('tblDet').addEventListener('change',e=>{
