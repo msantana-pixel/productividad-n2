@@ -360,6 +360,9 @@ tr.prrow{cursor:pointer}
     <p class="card-sub" id="bkCount"></p>
     <h3>Por antigüedad (días hábiles)</h3>
     <div class="table-scroll"><table id="tblBkAge"></table></div>
+    <div class="bhead" style="margin-top:22px"><h3>Por antigüedad y subcategoría</h3><button class="btn" id="btnBkSubImg" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Copiar como imagen</button></div>
+    <p class="card-sub" id="bkSubNote" style="margin:0 0 8px"></p>
+    <div class="table-scroll"><table id="tblBkSub"></table></div>
     <h3 style="margin-top:22px">Por fecha de creación</h3>
     <div class="table-scroll" style="max-height:420px"><table id="tblBkDay"></table></div>
   </div>
@@ -432,7 +435,7 @@ tr.prrow{cursor:pointer}
       <li><b>P80 tiempo de resolución:</b> días hábiles (calendario de Colombia, sin contar el día de creación) entre la creación y el cierre (estado Resuelto) de cada caso resuelto en el rango; se toma el percentil 80 de esos días, con interpolación lineal. Hay dos tarjetas: una solo para la subcategoría "Garantía / Devolución por producto dañado o defectuoso (Cancelaciones Marketplace)" y otra para el resto de los casos. Los casos sin subcategoría en Databricks quedan fuera de las dos. Con el rango "Todo" son todos los casos resueltos.</li>
       <li><b>Resueltos por subcategoría y P80:</b> tabla bajo "Casos por subcategoría": casos resueltos en el rango, agrupados por subcategoría. "Dentro del P80" = resueltos en la meta de días hábiles de esa subcategoría (15, o 30 en Garantía/Devolución; editable en WFM); "Fuera" = el resto. Muestra cantidades y porcentajes sobre los resueltos de cada fila.</li>
       <li><b>P100, vencidos y resueltos fuera de meta:</b> P100 = días hábiles del caso resuelto en el rango que más tardó (el máximo), separado en Garantía/Devolución y resto. Backlog vencido (Garantía/Dev. y resto) = casos sin resolver hoy, en cualquier estado, con más días hábiles que la meta; no depende del rango. Resueltos fuera de meta = casos resueltos en el rango que tardaron más días hábiles que la meta (30 en Garantía/Dev., 15 en el resto); la tabla de resueltos por subcategoría los desglosa.</li>
-      <li><b>Backlog por antigüedad:</b> casos sin resolver al cierre del rango (la fecha final del filtro, tope hoy), en cualquier estado, por días hábiles (sin contar el día de creación) desde su creación hasta esa fecha (0 - 7, 8 - 15, 16 - 30, 31 - 60, 61 - 90, 91 - 180 y 181 - 365 días) y separados en Garantía/Devolución y No Garantía (la subcategoría viene de Databricks). El primer tramo (0 - 7 días) se agregó para que el total cuadre con el backlog. El filtro por clic en un tramo usa esta misma antigüedad.</li>
+      <li><b>Backlog por antigüedad:</b> casos sin resolver al cierre del rango (la fecha final del filtro, tope hoy), en cualquier estado, por días hábiles (sin contar el día de creación) desde su creación hasta esa fecha (0 - 7, 8 - 15, 16 - 30, 31 - 60, 61 - 90, 91 - 180 y 181 - 365 días) y separados en Garantía/Devolución y No Garantía (la subcategoría viene de Databricks). El primer tramo (0 - 7 días) se agregó para que el total cuadre con el backlog. El filtro por clic en un tramo usa esta misma antigüedad. Debajo hay una segunda tabla con los mismos tramos y los mismos casos, pero con una columna por subcategoría de Databricks en lugar de por estado.</li>
       <li><b>Subcategoría:</b> viene de la tabla addi_prod.gold.dm_case_management_v2_cases_co (equipo N2 Marketplace). Se cruza el código del caso (complaint_code) con el número del nombre del caso en Genesys. La consulta corre desde esta página con tu conexión a Databricks. Los casos sin coincidencia aparecen como "Sin subcategoría".</li>
       <li><b>Ingresos por actor de IA, PQRS y aliado:</b> salen de la misma tabla de Databricks (complaint_code, actor_ai_actor_id, pqrs_classification, pqrs_type, ally_slug, suborder_id, consumer_id_number). Cuentan los casos creados en el rango y respetan el filtro de agente. <b>Detalle por caso:</b> lista los casos gestionados en el rango (misma cuenta que la tarjeta Casos gestionados), con la última hora de gestión y quién los gestionó. El botón <b>Descargar Excel</b> baja todos los casos que coinciden con los filtros actuales (no solo los 100 visibles), con las mismas columnas más los links, y una hoja con los filtros aplicados. Contiene cédulas: no lo compartas.</li>
       <li><b>Filtrar con clic:</b> haz clic en una fila de las tablas de estado, subcategoría, aliado, PQRS, agente o tramo de antigüedad del backlog, en una barra del actor de IA o del estado, o en una barra o punto de las gráficas de volumen y evolución, y todo el dashboard se filtra con esa selección. Con Ctrl, Cmd o Mayús se suman varias opciones; un clic repetido la quita. Las etiquetas "Filtros activos" arriba permiten quitarlas. La tabla o gráfica donde eliges no se filtra con su propia selección, para que puedas cambiar de opción. Un clic en una barra de casos gestionados también elige el equipo (Addi o Emtelco) de esa barra. En "Detalle por caso" también puedes hacer clic en el agente, el equipo, el estado, la subcategoría o el aliado de una fila. Los filtros por clic no afectan el seguimiento a aliados ni el Excel de la base maestra.</li>
@@ -562,7 +565,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 28/12 11:04 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 28/12 11:06 (copia guardada del 2026-12-28). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 28/12 11:35 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 28/12 11:06 (copia guardada del 2026-12-28). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -2039,6 +2042,62 @@ async function prImage(){
   btn.disabled=false;lbl.textContent=old;
 }
 $('btnPrImg').addEventListener('click',prImage);
+
+/* Backlog por antigüedad y subcategoría: copia la tabla como imagen (si el navegador no deja copiar, abre la vista previa para descargarla) */
+async function bkSubImage(){
+  const tbl=$('tblBkSub');
+  if(!tbl||!tbl.querySelector('tbody tr')){toast('No hay datos para generar la imagen.');return}
+  const btn=$('btnBkSubImg'),lbl=btn.lastChild,old=lbl.textContent;btn.disabled=true;lbl.textContent='Generando…';
+  try{
+    const ff=getComputedStyle(document.body).fontFamily,mono=getComputedStyle(tbl.querySelector('td.mono')||document.body).fontFamily;
+    const heads=Array.from(tbl.querySelectorAll('thead th')).map(h=>h.textContent.trim().toUpperCase());
+    const rows=Array.from(tbl.querySelectorAll('tbody tr')).map(tr=>Array.from(tr.children).map(td=>td.textContent.trim()));
+    const ft=tbl.querySelector('tfoot tr'),foot=ft?Array.from(ft.children).map(td=>td.textContent.trim()):null;
+    const sc=2,padX=24,cw=124,nC=heads.length,tblW=cw*nC,W=padX*2+tblW,rowH=28;
+    const font=(w,px,fam)=>w+' '+px+'px '+(fam||ff);
+    const mc=document.createElement('canvas').getContext('2d');mc.font=font(700,11);
+    const wrap=(ctx,txt,maxw)=>{const toks=String(txt).split(/(?<=[\s\/])/),lines=[];let cur='';
+      const push=t=>{if(ctx.measureText(t.trim()).width<=maxw){cur=cur?cur+t:t;return}
+        if(cur){lines.push(cur.trim());cur=''}
+        let part='';for(const ch of t){if(ctx.measureText((part+ch).trim()).width>maxw&&part){lines.push(part.trim());part=ch}else part+=ch}cur=part};
+      toks.forEach(t=>{const tt=cur+t;if(ctx.measureText(tt.trim()).width>maxw&&cur){lines.push(cur.trim());cur='';push(t)}else if(ctx.measureText(t.trim()).width>maxw){push(t)}else cur=tt});
+      if(cur.trim())lines.push(cur.trim());return lines};
+    const hl=heads.map((h,i)=>wrap(mc,h,cw-16));const maxL=Math.max.apply(null,hl.map(l=>l.length));
+    const lineH=14,headH=maxL*lineH+18;
+    const now=new Date(Date.now()-OFF*1000),stamp=p2(now.getUTCDate())+'/'+p2(now.getUTCMonth()+1)+'/'+now.getUTCFullYear()+' '+p2(now.getUTCHours())+':'+p2(now.getUTCMinutes());
+    const sub=($('bkCount').textContent||'').split('. ')[0];
+    const titleH=78,H=titleH+headH+rowH*rows.length+(foot?rowH:0)+56;
+    const cv=document.createElement('canvas');cv.width=W*sc;cv.height=H*sc;
+    const x=cv.getContext('2d');x.scale(sc,sc);x.textBaseline='alphabetic';
+    x.fillStyle='#FFFFFF';x.fillRect(0,0,W,H);
+    x.textAlign='left';x.fillStyle='#10152B';x.font=font(700,22);x.fillText('Backlog por antigüedad y subcategoría',padX,36);
+    x.fillStyle='#5B6478';x.font=font(500,12.5);
+    let st=sub;while(x.measureText(st).width>W-padX*2&&st.length>10)st=st.slice(0,-2);if(st!==sub)st+='…';
+    x.fillText(st,padX,58);
+    let y=titleH;
+    x.fillStyle='#F0F3FA';x.fillRect(padX,y,tblW,headH);
+    x.fillStyle='#5B6478';x.font=font(700,11);
+    hl.forEach((ls,i)=>{x.textAlign=i===0?'left':'right';const px=padX+i*cw+(i===0?8:cw-8);ls.forEach((l,k)=>x.fillText(l,px,y+headH-8-(ls.length-1-k)*lineH))});
+    y+=headH;
+    const drawRow=(r,bold,bg)=>{
+      if(bg){x.fillStyle=bg;x.fillRect(padX,y,tblW,rowH)}
+      r.forEach((t,i)=>{x.fillStyle=(t==='—')?'#8A93A8':'#10152B';x.font=bold?font(700,13,i?mono:ff):font(i?500:500,13,i?mono:ff);x.textAlign=i===0?'left':'right';x.fillText(t,padX+i*cw+(i===0?8:cw-8),y+rowH/2+4.5)});
+      x.strokeStyle='#E2E7F1';x.lineWidth=1;x.beginPath();x.moveTo(padX,y+rowH-.5);x.lineTo(padX+tblW,y+rowH-.5);x.stroke();y+=rowH};
+    rows.forEach((r,ri)=>drawRow(r,false,ri%2?'#FAFBFE':null));
+    if(foot)drawRow(foot,true,'#EEF2FB');
+    x.textAlign='left';x.fillStyle='#8A93A8';x.font=font(500,11);
+    x.fillText('Pulso N2 Marketplace · Generado el '+stamp+' · Datos de Genesys al '+$('genAt').textContent,padX,y+30);
+    const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+    if(!blob)throw new Error('No se pudo crear la imagen');
+    let copied=false;
+    try{if(navigator.clipboard&&window.ClipboardItem){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);copied=true}}catch(e){}
+    if(copied)toast('Imagen copiada al portapapeles.');
+    else{imgPreviewOpen(blob,'backlog-antiguedad-subcategoria-'+ymd(Math.floor(Date.now()/1000))+'.png','Backlog por antigüedad y subcategoría');toast('El navegador no dejó copiarla directo: clic derecho sobre la imagen → Copiar imagen, o descárgala.')}
+  }catch(e){toast('No se pudo generar la imagen: '+((e&&e.message)||'error desconocido'))}
+  btn.disabled=false;lbl.textContent=old;
+}
+$('btnBkSubImg').addEventListener('click',bkSubImage);
+
 /* Vista previa de una imagen generada: se revisa y luego se descarga */
 let ipBlob=null,ipName='',ipUrl='';
 function imgPreviewOpen(blob,fn,sub){
@@ -2599,7 +2658,7 @@ function renderBacklogAge(){
   const today=Math.floor((Date.now()/1000-OFF)/86400),T=bkAsOfDay(),asOf=T<today,resI=ST.indexOf('Resuelto');
   /* Al cierre de un rango pasado, los casos que se resolvieron después de esa fecha seguían abiertos entonces: van en su propia columna porque el estado de ese día no se guarda */
   const stIdx=[];ST.forEach((n,i)=>{if(n!=='Resuelto'||asOf)stIdx.push(i)});
-  const days=new Map(),daysAll=new Map(),grp=[[],[]];let total=0,totalAll=0;
+  const days=new Map(),daysAll=new Map(),grp=[[],[]],subAge=[],subTot={};let total=0,totalAll=0;
   const addTo=(mp,dn,c)=>{let o=mp.get(dn);if(!o){o={n:0,st:{},un:0};mp.set(dn,o)}o.n++;o.st[c.s]=(o.st[c.s]||0)+1;if(c.a<0&&ST[c.s]!=='Resuelto')o.un++};
   /* La tabla por días hábiles no se filtra con su propia selección (xSkip='age'), la de fecha de creación sí */
   const prevSkip=xSkip;xSkip='age';
@@ -2610,12 +2669,13 @@ function renderBacklogAge(){
       if(ST[c.s]==='Resuelto'&&(!asOf||!c.r||Math.floor((c.r-OFF)/86400)<=T))return;/* ya estaba resuelto en la fecha de corte */
       if((filt&&!(c.a>=0&&agOK(c.a)))||!subOK(i))return;
       addTo(daysAll,dn,c);totalAll++;
+      {const rr=recOf(i),sn=rr?(rr.sub||'Sin subcategoría'):'Sin subcategoría',j2=ageIdx(calAge(c));(subAge[j2]||(subAge[j2]={}))[sn]=((subAge[j2]||{})[sn]||0)+1;subTot[sn]=(subTot[sn]||0)+1}
       {const gk=(subMap&&isGD(i))?1:0,j=ageIdx(calAge(c));let o=grp[gk][j];if(!o)o=grp[gk][j]={n:0,st:{},un:0};o.n++;o.st[c.s]=(o.st[c.s]||0)+1;if(c.a<0&&ST[c.s]!=='Resuelto')o.un++}
       if(xf.age.size&&!xf.age.has(ageIdx(calAge(c))))return;
       addTo(days,dn,c);total++;
     });
   }finally{xSkip=prevSkip}
-  if(!totalAll){$('bkCount').textContent='No hay casos en backlog con los filtros actuales.';tA.innerHTML='';tD.innerHTML='';return}
+  if(!totalAll){$('bkCount').textContent='No hay casos en backlog con los filtros actuales.';tA.innerHTML='';tD.innerHTML='';{const tS0=$('tblBkSub');if(tS0)tS0.innerHTML=''}return}
   const ksAll=Array.from(daysAll.keys()).sort((a,b)=>a-b),ks=Array.from(days.keys()).sort((a,b)=>a-b);
   const ageOf=k=>bizAge(k,T);
   const pc=v=>(v/totalAll*100).toFixed(1).replace('.',',')+' %';
@@ -2632,6 +2692,11 @@ function renderBacklogAge(){
     AGE_BK.map((b,j)=>{const o=arr[j]||{n:0,st:{},un:0};if(j===AGE_BK.length-1&&!o.n)return '';return '<tr'+xr('age',j)+'><td>'+b[0]+(j>=6&&o.n?' <span title="Casos muy antiguos">⚠</span>':(j===6?' <span style="opacity:.35" title="Sin casos en este tramo">⚠</span>':''))+'</td><td class="mono">'+(o.n?nf.format(o.n):'—')+'</td><td class="mono">'+(o.n?pc(o.n):'—')+'</td>'+cells(o)+'<td class="mono">'+(o.un?nf.format(o.un):'—')+'</td></tr>'}).join('')};
   tA.innerHTML='<thead><tr><th>Antigüedad</th><th>Backlog</th><th>%</th>'+hd+'<th>Sin asignar</th></tr></thead><tbody>'+groups.map(bodyG).join('')+
     '</tbody><tfoot><tr><td>Total</td><td class="mono">'+nf.format(totalAll)+'</td><td class="mono">100 %</td>'+cells(tot)+'<td class="mono">'+nf.format(tot.un)+'</td></tr></tfoot>';
+  {const tS=$('tblBkSub');if(tS){const sk=Object.keys(subTot).sort((a,b)=>subTot[b]-subTot[a]||a.localeCompare(b,'es')),nt=$('bkSubNote');
+    if(nt)nt.textContent=subMap?'Mismos tramos de antigüedad y mismos casos de la tabla anterior, repartidos por la subcategoría de Databricks (columnas ordenadas de mayor a menor backlog).':'Aún no hay subcategorías: se consultan en Databricks al cargar la página.';
+    const TW='white-space:normal;overflow-wrap:break-word;word-break:normal;line-height:1.25;vertical-align:bottom',sh=sk.map(n=>'<th style="'+TW+'">'+esc(n)+'</th>').join(''),sc=(o)=>sk.map(n=>'<td class="mono">'+(o[n]?nf.format(o[n]):'—')+'</td>').join('');
+    tS.style.tableLayout='fixed';tS.style.width='100%';tS.style.minWidth=((sk.length+3)*104)+'px';
+    tS.innerHTML='<thead><tr><th style="'+TW+'">Antigüedad</th><th style="'+TW+'">Backlog</th><th style="'+TW+'">%</th>'+sh+'</tr></thead><tbody>'+AGE_BK.map((b,j)=>{const o=subAge[j]||{},n=Object.keys(o).reduce((a,k)=>a+o[k],0);if(j===AGE_BK.length-1&&!n)return '';return '<tr'+xr('age',j)+'><td>'+b[0]+'</td><td class="mono">'+(n?nf.format(n):'—')+'</td><td class="mono">'+(n?pc(n):'—')+'</td>'+sc(o)+'</tr>'}).join('')+'</tbody><tfoot><tr><td>Total</td><td class="mono">'+nf.format(totalAll)+'</td><td class="mono">100 %</td>'+sc(subTot)+'</tr></tfoot>'}}
   if(!total){tD.innerHTML='<tbody><tr><td class="empty" style="text-align:center">Sin casos con los filtros actuales.</td></tr></tbody>';return}
   tD.innerHTML='<thead><tr><th>Fecha de creación</th><th>Días hábiles</th><th>Backlog</th>'+hd+'<th>Sin asignar</th></tr></thead><tbody>'+
     ks.map(k=>{const o=days.get(k),dt=new Date(k*86400000),dow=['dom','lun','mar','mié','jue','vie','sáb'][dt.getUTCDay()];return '<tr><td>'+dow+' '+p2(dt.getUTCDate())+'/'+p2(dt.getUTCMonth()+1)+'/'+dt.getUTCFullYear()+(isBizDay(k)?'':' (no hábil)')+'</td><td class="mono">'+ageOf(k)+'</td><td class="mono">'+nf.format(o.n)+'</td>'+cells(o)+'<td class="mono">'+(o.un?nf.format(o.un):'—')+'</td></tr>'}).join('')+'</tbody>';
