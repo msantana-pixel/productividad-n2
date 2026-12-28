@@ -565,7 +565,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 28/12 11:35 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 28/12 11:06 (copia guardada del 2026-12-28). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 28/12 12:03 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 28/12 12:05 (copia guardada del 2026-12-28). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -2657,9 +2657,13 @@ function renderBacklogAge(){
   const filt=selAgents.size>0||scope!=='all'||lead!=='',agOK=a=>(!selAgents.size||selAgents.has(a))&&inSc(a);
   const today=Math.floor((Date.now()/1000-OFF)/86400),T=bkAsOfDay(),asOf=T<today,resI=ST.indexOf('Resuelto');
   /* Al cierre de un rango pasado, los casos que se resolvieron después de esa fecha seguían abiertos entonces: van en su propia columna porque el estado de ese día no se guarda */
-  const stIdx=[];ST.forEach((n,i)=>{if(n!=='Resuelto'||asOf)stIdx.push(i)});
+  const stIdx=[];ST.forEach((n,i)=>{if(n!=='Resuelto')stIdx.push(i)});
+  /* Estado que tenía un caso hoy resuelto al cierre del rango: se reconstruye con el historial de cambios de estado (c.sh = [estado inicial, minuto, estado, ...]) */
+  const endTs=(T+1)*86400+OFF;
+  const stAtT=c=>{const sh=c.sh;let v=1;if(sh&&sh.length){v=sh[0];for(let k=1;k+1<sh.length;k+=2){if(sh[k]*60<=endTs)v=sh[k+1];else break}if(v===resI){v=1;for(let k=sh.length-1;k>=2;k-=2){if(sh[k]!==resI){v=sh[k];break}}}}return v===resI?1:v};
+  const sxOf=c=>ST[c.s]==='Resuelto'?stAtT(c):c.s;
   const days=new Map(),daysAll=new Map(),grp=[[],[]],subAge=[],subTot={};let total=0,totalAll=0;
-  const addTo=(mp,dn,c)=>{let o=mp.get(dn);if(!o){o={n:0,st:{},un:0};mp.set(dn,o)}o.n++;o.st[c.s]=(o.st[c.s]||0)+1;if(c.a<0&&ST[c.s]!=='Resuelto')o.un++};
+  const addTo=(mp,dn,c)=>{let o=mp.get(dn);if(!o){o={n:0,st:{},un:0};mp.set(dn,o)}o.n++;{const sx=sxOf(c);o.st[sx]=(o.st[sx]||0)+1}if(c.a<0&&ST[c.s]!=='Resuelto')o.un++};
   /* La tabla por días hábiles no se filtra con su propia selección (xSkip='age'), la de fecha de creación sí */
   const prevSkip=xSkip;xSkip='age';
   try{
@@ -2670,7 +2674,7 @@ function renderBacklogAge(){
       if((filt&&!(c.a>=0&&agOK(c.a)))||!subOK(i))return;
       addTo(daysAll,dn,c);totalAll++;
       {const rr=recOf(i),sn=rr?(rr.sub||'Sin subcategoría'):'Sin subcategoría',j2=ageIdx(calAge(c));(subAge[j2]||(subAge[j2]={}))[sn]=((subAge[j2]||{})[sn]||0)+1;subTot[sn]=(subTot[sn]||0)+1}
-      {const gk=(subMap&&isGD(i))?1:0,j=ageIdx(calAge(c));let o=grp[gk][j];if(!o)o=grp[gk][j]={n:0,st:{},un:0};o.n++;o.st[c.s]=(o.st[c.s]||0)+1;if(c.a<0&&ST[c.s]!=='Resuelto')o.un++}
+      {const gk=(subMap&&isGD(i))?1:0,j=ageIdx(calAge(c));let o=grp[gk][j];if(!o)o=grp[gk][j]={n:0,st:{},un:0};o.n++;{const sx=sxOf(c);o.st[sx]=(o.st[sx]||0)+1}if(c.a<0&&ST[c.s]!=='Resuelto')o.un++}
       if(xf.age.size&&!xf.age.has(ageIdx(calAge(c))))return;
       addTo(days,dn,c);total++;
     });
@@ -2679,13 +2683,13 @@ function renderBacklogAge(){
   const ksAll=Array.from(daysAll.keys()).sort((a,b)=>a-b),ks=Array.from(days.keys()).sort((a,b)=>a-b);
   const ageOf=k=>bizAge(k,T);
   const pc=v=>(v/totalAll*100).toFixed(1).replace('.',',')+' %';
-  const hd=stIdx.map(i=>'<th'+(i===resI?' title="Estaban abiertos en la fecha de corte y se resolvieron después"':'')+'>'+esc(i===resI?'Resuelto después':ST[i])+'</th>').join('');
+  const hd=stIdx.map(i=>'<th>'+esc(ST[i])+'</th>').join('');
   const cells=(o)=>stIdx.map(i=>'<td class="mono">'+(o.st[i]?nf.format(o.st[i]):'—')+'</td>').join('');
   const sum=(arr)=>{const o={n:0,st:{},un:0};arr.forEach(x=>{if(!x)return;o.n+=x.n;o.un+=x.un;for(const s in x.st)o.st[s]=(o.st[s]||0)+x.st[s]});return o};
   const tot=sum([sum(grp[0]),sum(grp[1])]);
   const old=ksAll[0],od=new Date(old*86400000);
   const td=new Date(T*86400000),tl=p2(td.getUTCDate())+'/'+p2(td.getUTCMonth()+1)+'/'+td.getUTCFullYear();
-  $('bkCount').textContent=nf.format(totalAll)+' casos sin resolver '+(asOf?'al cierre del '+tl+' (fecha final del rango)':'hoy (la fecha final del rango es hoy o posterior)')+' ('+(filt||subSel?'con los filtros de equipo, agente y subcategoría':'todos los equipos')+'). Se cuentan los casos creados hasta esa fecha que aún no estaban resueltos, con la antigüedad medida a esa fecha'+(asOf?'; los estados por columna son los actuales, porque Genesys no guarda el estado de cada día, y los que se resolvieron después van en "Resuelto después"':'')+'. El más antiguo se creó el '+p2(od.getUTCDate())+'/'+p2(od.getUTCMonth()+1)+'/'+od.getUTCFullYear()+' y llevaba '+ageOf(old)+' días hábiles. Días hábiles = lunes a viernes sin festivos de Colombia, sin contar el día de creación. La tabla por antigüedad cuenta días hábiles desde la creación y separa Garantía/Devolución del resto. Haz clic en un tramo para filtrar todo el dashboard.';
+  $('bkCount').textContent=nf.format(totalAll)+' casos sin resolver '+(asOf?'al cierre del '+tl+' (fecha final del rango)':'hoy (la fecha final del rango es hoy o posterior)')+' ('+(filt||subSel?'con los filtros de equipo, agente y subcategoría':'todos los equipos')+'). Se cuentan los casos creados hasta esa fecha que aún no estaban resueltos, con la antigüedad medida a esa fecha'+(asOf?'; los casos que se resolvieron después de esa fecha se muestran con el estado que tenían al cierre del rango, reconstruido con el historial de cambios de estado de Genesys':'')+'. El más antiguo se creó el '+p2(od.getUTCDate())+'/'+p2(od.getUTCMonth()+1)+'/'+od.getUTCFullYear()+' y llevaba '+ageOf(old)+' días hábiles. Días hábiles = lunes a viernes sin festivos de Colombia, sin contar el día de creación. La tabla por antigüedad cuenta días hábiles desde la creación y separa Garantía/Devolución del resto. Haz clic en un tramo para filtrar todo el dashboard.';
   const groups=subMap?[['No Garantía',0],['Garantía',1]]:[['Casos (esperando la subcategoría de Databricks)',0]];
   const bodyG=g=>{const arr=grp[g[1]],gs=sum(arr),hs='background:var(--blue-soft);font-weight:700';
     return '<tr><td style="'+hs+'">'+g[0]+'</td><td class="mono" style="'+hs+'">'+(gs.n?nf.format(gs.n):'—')+'</td><td class="mono" style="'+hs+'">'+(gs.n?pc(gs.n):'—')+'</td>'+stIdx.map(i=>'<td class="mono" style="'+hs+'">'+(gs.st[i]?nf.format(gs.st[i]):'—')+'</td>').join('')+'<td class="mono" style="'+hs+'">'+(gs.un?nf.format(gs.un):'—')+'</td></tr>'+
