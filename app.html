@@ -436,6 +436,7 @@ tr.prrow{cursor:pointer}
       <li><b>Resueltos por subcategoría y P80:</b> tabla bajo "Casos por subcategoría": casos resueltos en el rango, agrupados por subcategoría. "Dentro del P80" = resueltos en la meta de días hábiles de esa subcategoría (15, o 30 en Garantía/Devolución; editable en WFM); "Fuera" = el resto. Muestra cantidades y porcentajes sobre los resueltos de cada fila.</li>
       <li><b>P100, vencidos y resueltos fuera de meta:</b> P100 = días hábiles del caso resuelto en el rango que más tardó (el máximo), separado en Garantía/Devolución y resto. Backlog vencido (Garantía/Dev. y resto) = casos sin resolver hoy, en cualquier estado, con más días hábiles que la meta; no depende del rango. Resueltos fuera de meta = casos resueltos en el rango que tardaron más días hábiles que la meta (30 en Garantía/Dev., 15 en el resto); la tabla de resueltos por subcategoría los desglosa.</li>
       <li><b>Backlog por antigüedad:</b> casos sin resolver al cierre del rango (la fecha final del filtro, tope hoy), en cualquier estado, por días hábiles (sin contar el día de creación) desde su creación hasta esa fecha (0 - 7, 8 - 15, 16 - 30, 31 - 60, 61 - 90, 91 - 180 y 181 - 365 días) y separados en Garantía/Devolución y No Garantía (la subcategoría viene de Databricks). El primer tramo (0 - 7 días) se agregó para que el total cuadre con el backlog. El filtro por clic en un tramo usa esta misma antigüedad. Debajo hay una segunda tabla con los mismos tramos y los mismos casos, pero con una columna por subcategoría de Databricks en lugar de por estado.</li>
+      <li><b>Vencidos vs backlog:</b> gráfica acumulada que sigue el selector Agrupar por (hora, día, semana o mes). Para cada periodo del rango (hasta la fecha final, tope hoy) cuenta el backlog al cierre de ese periodo y cuántos de esos casos ya estaban vencidos, con los mismos plazos en días hábiles de WFM (15 para el resto y 30 para Garantía/Devolución por defecto). Un caso resuelto deja de contar desde el periodo de su resolución. La antigüedad de cada caso se mide al último día del periodo.</li>
       <li><b>Subcategoría:</b> viene de la tabla addi_prod.gold.dm_case_management_v2_cases_co (equipo N2 Marketplace). Se cruza el código del caso (complaint_code) con el número del nombre del caso en Genesys. La consulta corre desde esta página con tu conexión a Databricks. Los casos sin coincidencia aparecen como "Sin subcategoría".</li>
       <li><b>Ingresos por actor de IA, PQRS y aliado:</b> salen de la misma tabla de Databricks (complaint_code, actor_ai_actor_id, pqrs_classification, pqrs_type, ally_slug, suborder_id, consumer_id_number). Cuentan los casos creados en el rango y respetan el filtro de agente. <b>Detalle por caso:</b> lista los casos gestionados en el rango (misma cuenta que la tarjeta Casos gestionados), con la última hora de gestión y quién los gestionó. El botón <b>Descargar Excel</b> baja todos los casos que coinciden con los filtros actuales (no solo los 100 visibles), con las mismas columnas más los links, y una hoja con los filtros aplicados. Contiene cédulas: no lo compartas.</li>
       <li><b>Filtrar con clic:</b> haz clic en una fila de las tablas de estado, subcategoría, aliado, PQRS, agente o tramo de antigüedad del backlog, en una barra del actor de IA o del estado, o en una barra o punto de las gráficas de volumen y evolución, y todo el dashboard se filtra con esa selección. Con Ctrl, Cmd o Mayús se suman varias opciones; un clic repetido la quita. Las etiquetas "Filtros activos" arriba permiten quitarlas. La tabla o gráfica donde eliges no se filtra con su propia selección, para que puedas cambiar de opción. Un clic en una barra de casos gestionados también elige el equipo (Addi o Emtelco) de esa barra. En "Detalle por caso" también puedes hacer clic en el agente, el equipo, el estado, la subcategoría o el aliado de una fila. Los filtros por clic no afectan el seguimiento a aliados ni el Excel de la base maestra.</li>
@@ -478,6 +479,8 @@ tr.prrow{cursor:pointer}
   </div>
   <h2 class="section-title" id="t-linea">Evolución en el tiempo</h2>
   <div class="card"><h3 id="glt">Ingresados, resueltos y % de resolución</h3><p class="card-sub">Tendencia por periodo según el selector Agrupar por. La línea punteada (eje derecho) es el % de resueltos sobre ingresados del mismo periodo: puede pasar de 100 % cuando se resuelven casos de periodos anteriores. Respeta los filtros de rango, equipo, agente y subcategoría.</p><div class="chart-box" style="height:320px"><canvas id="chLine"></canvas></div></div>
+  <h2 class="section-title" id="t-venc">Vencidos vs backlog</h2>
+  <div class="card"><h3>Casos vencidos frente al backlog (acumulado)</h3><p class="card-sub" id="vbSub"></p><div class="chart-box" style="height:320px"><canvas id="chVencBk"></canvas></div></div>
   <h2 class="section-title" id="t-lineasub">Evolución por subcategoría</h2>
   <div class="card"><div class="bhead"><h3 id="slT">Ingresados por subcategoría</h3><div class="seg-toggle basis" data-b="subl" role="group" aria-label="Base de fechas"><button class="seg-btn" data-v="in" type="button">Por ingreso</button><button class="seg-btn" data-v="ge" type="button">Por gestión</button></div></div><p class="card-sub" id="slS">Casos por periodo (según Agrupar por) de las 6 subcategorías con más casos; el resto se agrupa en "Otras". Respeta los filtros de rango, equipo, agente y subcategoría.</p><div class="chart-box" style="height:340px"><canvas id="chSubLine"></canvas></div></div>
   <div style="margin-top:44px;padding-top:6px;border-top:2px solid var(--border-strong)"></div>
@@ -565,7 +568,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 28/12 12:03 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 28/12 12:05 (copia guardada del 2026-12-28). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 28/12 12:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 28/12 12:34 (copia guardada del 2026-12-28). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -1172,6 +1175,55 @@ function drawLine(id,labels,series){
       scales:Object.assign({x:{ticks:{color:tc,maxRotation:0,autoSkip:true,font:{size:11}},grid:{display:false}},
               y:{beginAtZero:true,ticks:{color:tc,precision:0,font:{size:11}},grid:{color:gc}}},hasPct?{y2:{position:'right',beginAtZero:true,suggestedMax:100,ticks:{color:tc,font:{size:11},callback:v=>v+' %'},grid:{drawOnChartArea:false},title:{display:true,text:'% resueltos / recibidos',color:tc,font:{size:11}}}}:{})}});
 }
+
+/* Vencidos vs backlog, acumulado: al cierre de cada periodo del selector Agrupar por (hora, día, semana o mes), casos creados hasta ese momento y aún sin resolver (backlog) y, de ellos, los que ya superaban el plazo en días hábiles (Garantía/Devolución y resto, los plazos de la pestaña WFM) */
+function drawVencBk(m){
+  const id='chVencBk';
+  if(charts[id]){charts[id].destroy();charts[id]=null}
+  const box=$(id).parentNode;box.querySelectorAll('.empty').forEach(e=>e.remove());
+  const stop=t=>{$(id).style.display='none';box.insertAdjacentHTML('beforeend','<div class="empty">'+t+'</div>')};
+  m=m||lastM;if(!m||!m.ks||!m.ks.length)return stop('Sin casos en este rango.');
+  const endD=bkAsOfDay(),endH=(endD+1)*24;/* fin (exclusivo) del último día considerado, en horas de Bogotá */
+  const filt=selAgents.size>0||scope!=='all'||lead!=='',agOK=a=>(!selAgents.size||selAgents.has(a))&&inSc(a),HP=hcPar();
+  const unit={hour:'hora',day:'día',week:'semana',month:'mes'}[mode];
+  /* periodos: llave -> fin exclusivo en horas de Bogotá (tope: fin del último día) */
+  const monthEnd=k=>{const y=Math.floor(k/12),mo=k%12;return Math.floor(Date.UTC(y,mo+1,1)/86400000)*24};
+  const endOf=k=>mode==='hour'?k+1:mode==='day'?(k+1)*24:mode==='week'?(k+7)*24:monthEnd(k);
+  const ks=[],E=[];
+  m.ks.forEach(k=>{const startH=mode==='hour'?k:mode==='day'?k*24:mode==='week'?k*24:Math.floor(Date.UTC(Math.floor(k/12),k%12,1)/86400000)*24;if(startH>=endH)return;ks.push(k);E.push(Math.min(endOf(k),endH))});
+  if(!ks.length)return stop('Sin casos en este rango.');
+  const rows=[];let minC=Infinity;
+  const prevSkip=xSkip;xSkip='age';
+  try{
+    cases.forEach((c,i)=>{
+      const cd=Math.floor((c.c-OFF)/86400);if(cd>endD)return;
+      if((filt&&!(c.a>=0&&agOK(c.a)))||!subOK(i))return;
+      const ch=Math.floor((c.c-OFF)/3600),rh=(ST[c.s]==='Resuelto'&&c.r)?Math.floor((c.r-OFF)/3600):Infinity;
+      rows.push([ch,rh,isGD(i)?HP.tG:HP.tR,cd]);if(cd<minC)minC=cd;
+    });
+  }finally{xSkip=prevSkip}
+  if(!rows.length)return stop('Sin casos en este rango.');
+  const cum=[];let acc=0;for(let d=minC;d<=endD;d++){if(isBizDay(d))acc++;cum[d-minC]=acc}
+  const n=ks.length,bk=new Array(n).fill(0),vn=new Array(n).fill(0),lastDay=E.map(e=>Math.min(endD,Math.floor((e-1)/24)));
+  rows.forEach(r=>{
+    const ch=r[0],rh=r[1],thr=r[2],cd=r[3],cc=cum[cd-minC];
+    /* primer periodo cuyo fin es posterior a la creación del caso */
+    let lo=0,hi=n;while(lo<hi){const mid=(lo+hi)>>1;if(E[mid]>ch)hi=mid;else lo=mid+1}
+    for(let j=lo;j<n&&E[j]<=rh;j++){bk[j]++;if(cum[lastDay[j]-minC]-cc>thr)vn[j]++}
+  });
+  const lab=ks.map(k=>labelOf(k,mode));
+  const lastB=bk[n-1],lastV=vn[n-1],pk=vn.reduce((a,v,j)=>v>vn[a]?j:a,0);
+  $('vbSub').textContent='Al cierre de cada '+unit+' (según Agrupar por): backlog = casos creados hasta ese momento y todavía sin resolver; vencidos = los del backlog que ya superaban el plazo en días hábiles ('+HP.tR+' para el resto y '+HP.tG+' para Garantía/Devolución, los plazos de WFM). El último punto ('+lab[n-1]+') tiene '+nf.format(lastB)+' en backlog y '+nf.format(lastV)+' vencidos ('+(lastB?(lastV/lastB*100).toFixed(1).replace('.',','):'0')+' %); el máximo de vencidos fue '+nf.format(vn[pk])+' en '+lab[pk]+'. El eje izquierdo es para el backlog (línea azul) y el derecho para los vencidos (línea roja). Respeta los filtros de equipo, agente y subcategoría y la fecha final del rango.';
+  $(id).style.display='';
+  const tc=css('--text-3'),gc=css('--border');
+  const ds=[{label:'Backlog',data:bk,color:'--blue'},{label:'Vencidos',data:vn,color:'--critical',right:true}];
+  charts[id]=new Chart($(id),{type:'line',data:{labels:lab,datasets:ds.map(s=>({label:s.label,data:s.data,borderColor:css(s.color),backgroundColor:css(s.color),borderWidth:2,tension:.25,pointRadius:n>60?0:3,pointHoverRadius:5,fill:false,yAxisID:s.right?'y2':'y'}))},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:true,position:'top',align:'end',labels:{color:tc,boxWidth:10,boxHeight:10,font:{size:11}}},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+nf.format(c.parsed.y)+' casos'}}},
+      scales:{x:{ticks:{color:tc,maxRotation:0,autoSkip:true,font:{size:11}},grid:{display:false}},
+        y:{beginAtZero:true,ticks:{color:tc,precision:0,font:{size:11}},grid:{color:gc},title:{display:true,text:'Backlog (casos)',color:tc,font:{size:11}}},
+        y2:{position:'right',beginAtZero:true,ticks:{color:tc,precision:0,font:{size:11}},grid:{drawOnChartArea:false},title:{display:true,text:'Vencidos (casos)',color:tc,font:{size:11}}}}}});
+}
 function drawSubLine(m,msg){
   const id='chSubLine';
   if(charts[id]){charts[id].destroy();charts[id]=null}
@@ -1213,6 +1265,7 @@ function render(){
   draw('ch1',lab,m.recvB,'--blue','Ingresados');
   drawMulti('ch2',lab,scope==='all'?[{name:'Addi',data:m.mgdBA,color:'--blue'},{name:'Emtelco',data:m.mgdBE,color:'--orange'}]:(scope==='addi'?[{name:'Addi',data:m.mgdBA,color:'--blue'}]:[{name:'Emtelco',data:m.mgdBE,color:'--orange'}]),scope==='all'?m.mgdB:null);
   drawLine('chLine',lab,[{name:'Ingresados',data:m.recvB,color:'--blue'},{name:'Resueltos',data:m.resB,color:'--success'},{name:'% resueltos / recibidos',data:m.resB.map((v,i)=>m.recvB[i]>0?v/m.recvB[i]*100:null),color:'--orange',pct:true}]);
+  try{drawVencBk(m)}catch(e){console.warn('drawVencBk',e)}
   stateTable(skm('status',m));statusCard(skm('status',m));
   aht(m);table(skm('agent',m));lastM=m;subRender();drawChips();
 }
