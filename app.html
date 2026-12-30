@@ -568,7 +568,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 30/12 12:02 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 30/12 12:03 (copia guardada del 2026-12-30). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 30/12 12:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 30/12 12:03 (copia guardada del 2026-12-30). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3438,7 +3438,7 @@ async function exportMaster(){
 $('btnExport').addEventListener('click',exportMaster);
 /* Excel del "Detalle por caso": todos los casos que cumplen los filtros actuales (no solo los 100 visibles) */
 const DET_FMT='dd/mm/yyyy hh:mm';
-const DET_COLS=[['Caso',32],['Días hábiles',12],['Vencido',16],['Última gestión',17,DET_FMT],['Gestionado por',36],['Suborden',18],['Cédula cliente',15],['Agente actual',30],['Equipo',12],['Líder',14],['Estado',26],['Ingreso',17,DET_FMT],['Cierre',17,DET_FMT],['Subcategoría',46],['Aliado (ally slug)',28],['Interacciones (IDs)',44],['Links de interacción',60],['Link work item',60],['Seguimiento',24],['S1 enviado',17,DET_FMT],['S2 enviado',17,DET_FMT],['SMS enviados',11],['Respuesta del aliado',17,DET_FMT],['Devuelto a N2',17,DET_FMT],['Gestión tras respuesta',12],['Alertas',40]];
+const DET_COLS=[['Caso',32],['Días hábiles',12],['Vencido',16],['Última gestión',17,DET_FMT],['Gestionado por',36],['Suborden',18],['Cédula cliente',15],['Agente actual',30],['Equipo',12],['Líder',14],['Estado',26],['Ingreso',17,DET_FMT],['Cierre',17,DET_FMT],['Subcategoría',46],['Aliado (ally slug)',28],['Interacciones (IDs)',44],['Links de interacción',60],['Link work item',60],['Seguimiento',24],['S1 enviado',17,DET_FMT],['S2 enviado',17,DET_FMT],['SMS enviados',11],['Respuesta del aliado',17,DET_FMT],['Devuelto a N2',17,DET_FMT],['Gestión tras respuesta',12],['Alertas',40],['Reasignación',16],['Última reasignación',17,DET_FMT],['Lote',20]];
 async function exportDetail(){
   const btn=$('btnDetXls'),lbl=btn.querySelector('span');
   if(typeof ExcelJS==='undefined'){toast('No cargó la librería de Excel. Recarga la página.');return}
@@ -3452,7 +3452,7 @@ async function exportDetail(){
     const ws=wb.addWorksheet('Detalle por caso',{views:[{state:'frozen',ySplit:1}]});
     ws.addTable({name:'DetallePorCaso',ref:'A1',headerRow:true,style:{theme:'TableStyleMedium2',showRowStripes:true},
       columns:DET_COLS.map(c=>({name:c[0],filterButton:true})),
-      rows:rows.map(o=>{const sg=o.sg;return [o.k,o.age,o.venc?'Vencido +'+o.vd+' d':o.vl,dt(o.gl),o.gb||'',o.sid||'',o.cid||'',o.ag,o.eq==='—'?'':o.eq,o.ld==='—'?'':o.ld,o.st,dt(o.cr),dt(o.cl),o.sub||'',o.ally||'',o.iids.join(', '),o.iids.map(x=>GEN_URL+encodeURIComponent(x)).join(' '),o.wid?GEN_URL+encodeURIComponent(o.wid):'',sg?((SEG_EST[sg.est]||[sg.est])[0]):'',sg?dt(sg.t1):null,sg?dt(sg.t2):null,sg?(sg.sms||0):'',sg?dt(sg.tr):null,sg?dt(sg.td):null,sg?o.gt:'',sg?sg.al.join(' | '):''].map(v=>v==null?'':v)})
+      rows:rows.map(o=>{const sg=o.sg;return [o.k,o.age,o.venc?'Vencido +'+o.vd+' d':o.vl,dt(o.gl),o.gb||'',o.sid||'',o.cid||'',o.ag,o.eq==='—'?'':o.eq,o.ld==='—'?'':o.ld,o.st,dt(o.cr),dt(o.cl),o.sub||'',o.ally||'',o.iids.join(', '),o.iids.map(x=>GEN_URL+encodeURIComponent(x)).join(' '),o.wid?GEN_URL+encodeURIComponent(o.wid):'',sg?((SEG_EST[sg.est]||[sg.est])[0]):'',sg?dt(sg.t1):null,sg?dt(sg.t2):null,sg?(sg.sms||0):'',sg?dt(sg.tr):null,sg?dt(sg.td):null,sg?o.gt:'',sg?sg.al.join(' | '):'',o.rsg||'',dt(o.rsf),o.rsl||''].map(v=>v==null?'':v)})
     });
     DET_COLS.forEach((c,i)=>{const col=ws.getColumn(i+1);col.width=c[1];if(c[2])col.numFmt=c[2]});
     ws.getRow(1).height=32;ws.getRow(1).alignment={vertical:'middle',wrapText:true};
