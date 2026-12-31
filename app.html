@@ -568,7 +568,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 31/12 06:32 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 30/12 16:34 (copia guardada del 2026-12-30). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 31/12 07:02 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 31/12 07:04 (copia guardada del 2026-12-31). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -3773,6 +3773,7 @@ function ixP(){
 function ixRange(){let f=$('ixFrom').value||dataFirst,t=$('ixTo').value||dataLast;/* El Index no cuenta días posteriores al último con datos (si no, el día de hoy sin gestión diluye los promedios) */if(t>dataLast){t=dataLast;$('ixTo').value=t}if(f>dataLast)f=dataLast;if(f>t){const x=f;f=t;t=x}return{s:dayStart(f),e:dayStart(t)+86400,f:f,t:t}}
 function ixQ(idx,P){return idx==null?0:idx<P.c[0]?4:idx<P.c[1]?3:idx<P.c[2]?2:1}
 /* P80 del Index: solo casos creados desde el 15-nov-2026 (los anteriores siguen en Estado general, no en el Index) */
+const IX_REGLA_DIA=ixDayIdx('2026-12-31'),IX_REGLA_MIN=20;
 let IX_P80_DESDE=Math.round(Date.parse('2026-11-15T00:00:00Z')/86400000);
 function ixBase(R,only){
   const ag=only!=null?[only]:ixAgents(),okS=new Set(ag),m=new Map();
@@ -3814,14 +3815,21 @@ function ixCalc(B,a,d0,d1,P){
   const am=IX.adh.get(slug);let as=0,an=0,ac=0;
   if(am)am.forEach((v,ds)=>{const di=ixDayIdx(ds);if(di<d0||di>d1||v==null)return;if(IX.nov.get(slug+'|'+ds)==='x')return;as+=v;an++;const a1=ixGoal(a,slug,'a',ds,P.A);ac+=v/a1*100;if(a1!==P.A)nMeta++});
   const adh=an?as/an:null,ca=an?cp(ac/an):null;
-  let tS=0,tN=0;o.res.forEach(x=>{if(x[3]||x[0]<d0||x[0]>d1||IX.nov.get(slug+'|'+ixDate(x[0]))==='x')return;const t1=ixGoal(a,slug,'t',ixDate(x[0]),P.T);tS+=t1;tN++;if(t1!==P.T)nMeta++});
+  /* Regla del 31-dic-2026 (solo ese día): si el analista cerró 20 casos o más ese día y esos cierres le SUBEN el P80 de resolution time, no se cuentan (todos los de ese día). Si le bajan el P80, o cerró menos de 20, se cuentan normal. */
+  const dX=IX_REGLA_DIA,okR=x=>x[0]>=d0&&x[0]<=d1&&IX.nov.get(slug+'|'+ixDate(x[0]))!=='x';
+  let resP=o.res.filter(x=>!x[3]&&okR(x)),exc=0;
+  if(d0<=dX&&dX<=d1&&o.res.filter(x=>x[0]===dX&&okR(x)).length>=IX_REGLA_MIN){
+    const rest=resP.filter(x=>x[0]!==dX);
+    if(rest.length&&rest.length<resP.length&&pct(resP.map(x=>x[1]),0.8)>pct(rest.map(x=>x[1]),0.8)){exc=resP.length-rest.length;resP=rest}
+  }
+  let tS=0,tN=0;o.res.forEach(x=>{if(x[3]||x[0]<d0||x[0]>d1||IX.nov.get(slug+'|'+ixDate(x[0]))==='x')return;if(exc&&x[0]===dX)return;const t1=ixGoal(a,slug,'t',ixDate(x[0]),P.T);tS+=t1;tN++;if(t1!==P.T)nMeta++});
   const Teff=tN?tS/tN:P.T;
-  const rrP=o.res.filter(x=>!x[3]&&x[0]>=d0&&x[0]<=d1&&IX.nov.get(slug+'|'+ixDate(x[0]))!=='x').map(x=>x[1]);
+  const rrP=resP.map(x=>x[1]);
   const p80=rrP.length?pct(rrP,0.8):null,ct=p80==null?null:(p80<=0?P.cap:cp(Teff/p80*100));
   const vals=[prod,ca,ct],parts=[0,1,2].filter(i=>vals[i]!=null),sw=parts.reduce((s,i)=>s+P.w[i],0);
   const idx=(prod!=null&&sw>0)?parts.reduce((s,i)=>s+P.w[i]*vals[i],0)/sw:null;
   const we=[0,1,2].map(i=>(vals[i]!=null&&sw>0)?P.w[i]/sw*100:null),pts=[0,1,2].map(i=>we[i]==null?null:we[i]/100*vals[i]);
-  return{a:a,name:name,lead:leadOf[a],days:days,gd:days?num/days:null,res:rr.length,rd:days?rr.length/days:null,gp:gp,rp:rp,prod:prod,adh:adh,nAdh:an,ca:ca,p80:p80,ct:ct,idx:idx,q:ixQ(idx,P),we:we,pts:pts,miss:[ca==null?'adherencia':'',ct==null?'resolution time':''].filter(Boolean),nNov:nNov,nMeta:nMeta,num:num,gG:gG,gR:gR,rr:rr,rrP:rrP,ac:ac,tS:tS,tN:tN,tEff:Teff,gMeta:days&&gG?gG/days:P.G,rMeta:days&&gR?gR/days:P.Rm,aMeta:an?ac&&as?as/ac*100:P.A:P.A};
+  return{a:a,name:name,lead:leadOf[a],days:days,gd:days?num/days:null,res:rr.length,rd:days?rr.length/days:null,gp:gp,rp:rp,prod:prod,adh:adh,nAdh:an,ca:ca,p80:p80,ct:ct,idx:idx,q:ixQ(idx,P),we:we,pts:pts,miss:[ca==null?'adherencia':'',ct==null?'resolution time':''].filter(Boolean),nNov:nNov,nMeta:nMeta,num:num,gG:gG,gR:gR,rr:rr,rrP:rrP,exc:exc,ac:ac,tS:tS,tN:tN,tEff:Teff,gMeta:days&&gG?gG/days:P.G,rMeta:days&&gR?gR/days:P.Rm,aMeta:an?ac&&as?as/ac*100:P.A:P.A};
 }
 function ixCompute(R,P){
   const B=ixBase(R),d0=ixDayIdx(R.f),d1=ixDayIdx(R.t),rows=[];
