@@ -568,7 +568,7 @@ tr.prrow{cursor:pointer}
     </div>
   </div>
 
-  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 31/12 10:33 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 31/12 10:34 (copia guardada del 2026-12-31). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
+  <div class="tabpane" id="tab-prod" hidden><div class="pub-note">Datos de Genesys al 31/12 10:45 (hora de Bogotá). Estado de los casos, subcategoría y seguimiento a aliados desde Databricks al 31/12 10:34 (copia guardada del 2026-12-31). Se actualiza solo varias veces al día.</div><div class="pub-hint" id="pubHint"></div>
     <div class="filterbar">
       <div class="field"><label for="prPreset">Período</label><select id="prPreset"></select></div>
       <div class="field"><label for="prFrom">Desde</label><input type="date" id="prFrom"></div>
@@ -762,7 +762,7 @@ tr.prrow{cursor:pointer}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="pfImg" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 8"/></svg>Descargar imagen</button><button class="btn" id="pfClose" type="button">Cerrar</button></div>
     </div>
     <div class="kpi-grid" id="pfK"></div>
-    <div class="card" id="pfMassCard" style="margin-top:14px" hidden><h3>Gestión propia y cierres masivos</h3><p class="card-sub">Un cierre masivo es una hora (Bogotá) con 250 o más casos cerrados. Los casos cerrados en esa franja se muestran aparte de tu gestión propia. Cuentan igual para la productividad y el Index; esta tabla solo los separa.</p><div class="table-scroll" style="max-height:260px"><table id="pfMassT"></table></div></div>
+    <div class="card" id="pfMassCard" style="margin-top:14px" hidden><h3>Gestión propia y cierres masivos</h3><p class="card-sub">Un cierre masivo es una hora (Bogotá) con 250 o más casos cerrados, o un caso de la lista de cierre masivo del 31 de diciembre. Los casos cerrados así se muestran aparte de tu gestión propia. Cuentan igual para la productividad y el Index; esta tabla solo los separa.</p><div class="table-scroll" style="max-height:260px"><table id="pfMassT"></table></div></div>
     <div class="grid-2" style="margin-top:14px">
       <div class="card"><h3 id="pfWkT">Evolución semanal: casos y efectividad</h3><div class="chart-box" style="height:240px"><canvas id="chPfWk"></canvas></div></div>
       <div class="card"><h3 id="pfAhtT">Evolución semanal: AHT</h3><div class="chart-box" style="height:240px"><canvas id="chPfAht"></canvas></div></div>
@@ -950,7 +950,10 @@ const leadAt=a=>a<0?'Sin asignar':leadOf[a];
 const MASS_N=250;let MH=null;
 function massReset(){MH=null}
 function massHours(){if(MH)return MH;const m=new Map();cases.forEach(c=>{if(c.r){const h=Math.floor((c.r-OFF)/3600);m.set(h,(m.get(h)||0)+1)}});MH=new Set();m.forEach((n,h)=>{if(n>=MASS_N)MH.add(h)});return MH}
-const massOf=c=>!!c.r&&massHours().has(Math.floor((c.r-OFF)/3600));
+/* Lista de casos cerrados de forma masiva el 31-dic-2026 (indicada por Miguel): se tratan como cierre masivo aunque su hora no llegue a MASS_N. Siguen contando igual en productividad e Index; solo se muestran por separado. */
+const MASS_K=new Set(["413192502561441070199284423720","413151036353907667226685121259","413123941765557522623440065470","413173002283182860148063714705","413145669947093310424482363202","413155424890644198615097789062","413168205330088180926182236225","413150878763520735244682745782","413103303620581933368037787865","413139314058694328932568030257","413104373407257723458353014445","413115188783079479766661650444","413161967157893959197969630871","413134922376754181207330075348","413144013132800777734260912085","413137995320705750424536189631","413113594494960226857611673568","413149126380923871401364903110","413199097853488023213230181587","413184762762952481879786745726","413118345838143958632380085708","413191156041482117765528292734","413140216694306289568071430849","413171927200503511537840793083","413113310752273829212100519252","413119602596161580561123942245","413114792777136487020093643056","413140631603868026203918585276","413140785764460284409163429338","413188685666370906506350519827","413103969705493434826859218165","413139225696670077517990028304","413181563299560335674092490859","413184291913751637640534704565","413151830213336132232478619053","413113576289122105181521550501","413152579043479393136250021401","413157539083704178011736418751","413119239756777820164159941841","413175035565522121897000521871","413167864944598833654088401219","413161931924443159469677048929","413163107784900034597473927845","413195292550198514375327415753","413112317724610032887672996550","413102898090557337156734138246","413191060974466489508716359419","413189584072270609043900585615","413139823083446191723383640020","413188053537591474368880921998","413185516583959821462667551518","413130914003540330772077194118","413123254596982622191837012863","413106930490394672217508489787","413167126402961557857914333785","413162459306498359052144901184","413184296949367448840333946323","413134596583232556598303334981","413122601537230145602952592395","413171313958269310830369067058","413172325630732450372160820497","413155776879330692008101235818","413184219835297730849956060454","413153522920124061646232896921","413158998390296925662925964193","413182087018181873945030980710","413161219165969009730332444413","413163756114720159277335076474","413113400314731258190975682162","413132766975900164716398261602","413166819562651772893381620348","413105172605906584907964738163","413118186097309421126045458660","413191812055634801059875649476","413158576685058536432840379656","413146345864321273380551459208","413126504850688321974300406426","413141064946048951440278459226","413150408354571618981256646628","413165953388740642840471036970","413184391145677900038511093064","413165632765368118855951503349","413168063029112874450953207307","413152907625700893329457155216","413160278009016433842957924815","413167392917373494136003457880","413188153663872815650270847884","413196562745305369734384928995","413178059527986216571007519580","413137922257579475435511058373","413142875716846569620692282800","413100117934367273315969538521","413140076038511192141225611401","413175010012580374541812486822","413177616283485279497313132379","413127469818198836577478035290","413115642801589127522985939642","413170809444015227542976240712","413174653573937811143593215950","413123826950340460675096495351","413187548815457525539153476612","413101197266669442034880697936","413131009460044323404117104949","413155527189565063499821986088","413189944465874909362718543033","413146566313094834294211562030","413186907668227363727337035004","413132815162231620356287885658","413112568738923779796852081528","413111744474944606323516524676","413155434678416334495605063466","413146374099047329991675626450","413161442864950207397171588833","413118279340804725095336243831","413162888411900921141673948558","413188275060047481621018816040","413186913263266704534315592687","413193554576863242946789750555","413190933010807385880989727885","413159143944052321389166906108","413137041943225877138442316126","413118573299438802262576121416","413160839876256399613764562546","413113457763238916775234289245","413110831406611253717362246665","413181421318862955998175892071","413185410200854583153906902216","413156968537069922362982327022","413169727409404870725929561330","413101422723462551797831239172","413195447601591875135883915797","413146511202885177235689575829","413164028578154831972895428823","413150788043692942725216073703","413179255729758106169712692556","413141709744962571251609859408","413113463293503042904097890686","413115847925929834280772716961","413170135913252947062633206341","413179745838280970633882339939","413181974892043272075310899326","413129183127011576644323493099","413183948415352453489362828590","413197783372056167156461504785","413149866691979165065132976104","413108254540630947081229386611","413125602203132935019955848477","413184596701042333856905536928","413199514454351199386090726443","413129321903799038827156166124","413106347590842077156902807290","413115915040221174853734741586","413149825127372810791764224582","413173462497603783356679872266","413177245951285522496052099614","413154601063563335754440863621","413196373962833920810122611034","413108152261237417643815297335","413175902819264229515749641692","413147833655978990185567134422","413126126621285207144845956398","413104807052863735009307666124","413113602603496747534512730046","413120004979928326691675030067","413150490947587614760448740871","413130080727970736542208563906","413150794418132627319739709485","413157905241709445900790497665","413148619900458043381192077850","413112791783630125940849317665","413174794741106951353590236907","413151310957368438124617963422","413181004462635767408216322228","413188855956407136570038074340","413188277885373583851071604328","413116893749418271685519336337","413149987390540989071593655119","413142005900765936236846648917","413110564365112949880279008072","413173587858188505831922482858","413136705014594527885829270589","413132139883164197485718359076","413121966491609888504032815130","413173117591460783556837639174","413117340087092013821394192029","413124143290935284493787848051","413197840803565982441409551884","413126380842382376320930201441","413155032950430562013033326829","413191095784491387595927490199","413111663563202427677191811153","413101738523190142581291076090","413119502946797720090307476368","413194874029878306228417313884","413108982441000250834793982894","413157076023558958104792178807","413197705230702188815994968669","413183543538745202852064876757","413176429729452004022172447372","413186283578974772249590541015","413142010464065384023234981126","413188531116813471784949202491","413187461870172898377477969487","413153599660816781098963455915","413100527196640954727229792131","413109932242358593949049094157","413186167182604728442416376423","413102119746914181031656656766","413137852805249687967327233837","413163477789321765974729674954","413198009207137092931265666162"]);
+const massOf=c=>!!c.r&&(MASS_K.has(c.k)||massHours().has(Math.floor((c.r-OFF)/3600)));
+const massT=(c,hr)=>MASS_K.has(c.k)||massHours().has(hr);
 function inSc(a){return (scope==='all'||compOf[a]==scope)&&(lead===''||leadOf[a]===lead)}
 let minC=Infinity,maxTs=0;
 cases.forEach(c=>{if(c.c<minC)minC=c.c;if(c.c>maxTs)maxTs=c.c;if(c.r>maxTs)maxTs=c.r;c.t.forEach(t=>{const x=t[0]*3600+OFF;if(x>maxTs)maxTs=x})});
@@ -1853,9 +1856,10 @@ function pfData(a){
 /* Gestión propia vs cierre masivo del agente a en el rango de la ficha. Gestionado masivo = caso cerrado en una hora masiva en el que todos sus toques del rango (o del día, en la tabla) cayeron en horas masivas; resuelto masivo = caso que cerró (último agente con gestión) en una hora masiva. */
 function pfMass(a){
   const C=prCtx,R=C.R,H=massHours(),tot={gP:0,gM:0,rP:0,rM:0},days=new Map();
-  if(!H.size)return{tot:tot,days:[]};
+  if(!H.size&&!MASS_K.size)return{tot:tot,days:[]};
   const dd=d=>{let o=days.get(d);if(!o){o={gP:0,gM:0,rP:0,rM:0,h0:99,h1:-1};days.set(d,o)}return o};
   H.forEach(h=>{const d=Math.floor(h/24),ds=d*86400+OFF;if(ds+86400<=R.s||ds>=R.e)return;const o=dd(d);o.h0=Math.min(o.h0,h%24);o.h1=Math.max(o.h1,h%24)});
+  cases.forEach(c=>{if(c.r&&MASS_K.has(c.k)&&c.r>=R.s&&c.r<R.e){const o=dd(Math.floor((c.r-OFF)/86400));o.lst=1}});
   if(!days.size)return{tot:tot,days:[]};
   cases.forEach(c=>{
     let lastA=-1,lastTs=-1,any=false,own=false;const mass=massOf(c),per=new Map();
@@ -1863,7 +1867,7 @@ function pfMass(a){
       const ts=t[0]*3600+OFF;
       if(c.r&&ts<=c.r&&ts>=lastTs){lastTs=ts;lastA=t[1]}
       if(t[1]!==a||ts<R.s||ts>=R.e)continue;
-      any=true;const m=mass&&H.has(t[0]);if(!m)own=true;
+      any=true;const m=mass&&massT(c,t[0]);if(!m)own=true;
       const dk=Math.floor(t[0]/24);let o=per.get(dk);if(!o){o={m:0,p:0};per.set(dk,o)}m?o.m++:o.p++;
     }
     if(any){own?tot.gP++:tot.gM++;per.forEach((o,dk)=>{const x=days.get(dk);if(x)o.p?x.gP++:x.gM++})}
@@ -1893,7 +1897,7 @@ function openFicha(a){
       $('pfK').innerHTML+=kc('Gestionados propios',T.gP,nf.format(T.gM)+' más por cierre masivo · total '+nf.format(T.gP+T.gM))+kc('Resueltos propios',T.rP,nf.format(T.rM)+' más por cierre masivo · total '+nf.format(T.rP+T.rM));
       const fh=h=>('0'+h).slice(-2)+':00',fd=d=>{const x=new Date(d*86400000);return ('0'+x.getUTCDate()).slice(-2)+'/'+('0'+(x.getUTCMonth()+1)).slice(-2)+'/'+x.getUTCFullYear()};
       mc.hidden=false;
-      $('pfMassT').innerHTML='<thead><tr><th>Día</th><th>Franja del cierre masivo</th><th class="num">Gestionados propios</th><th class="num">Gestionados por cierre masivo</th><th class="num">Resueltos propios</th><th class="num">Resueltos por cierre masivo</th></tr></thead><tbody>'+ms.days.map(x=>'<tr><td>'+fd(x.d)+'</td><td>'+fh(x.h0)+' a '+fh(x.h1+1)+'</td><td class="num">'+nf.format(x.gP)+'</td><td class="num">'+nf.format(x.gM)+'</td><td class="num">'+nf.format(x.rP)+'</td><td class="num">'+nf.format(x.rM)+'</td></tr>').join('')+'</tbody>';
+      $('pfMassT').innerHTML='<thead><tr><th>Día</th><th>Franja del cierre masivo</th><th class="num">Gestionados propios</th><th class="num">Gestionados por cierre masivo</th><th class="num">Resueltos propios</th><th class="num">Resueltos por cierre masivo</th></tr></thead><tbody>'+ms.days.map(x=>'<tr><td>'+fd(x.d)+'</td><td>'+(x.h1>=0?fh(x.h0)+' a '+fh(x.h1+1):'')+(x.lst?(x.h1>=0?' + ':'')+'lista de casos masivos':'')+'</td><td class="num">'+nf.format(x.gP)+'</td><td class="num">'+nf.format(x.gM)+'</td><td class="num">'+nf.format(x.rP)+'</td><td class="num">'+nf.format(x.rM)+'</td></tr>').join('')+'</tbody>';
     }else mc.hidden=true;
   }
   $('prFicha').hidden=false;if(!window.__PUB)document.body.style.overflow='hidden';
@@ -3785,7 +3789,7 @@ function ixBase(R,only){
       if(c.r&&ts<=c.r&&ts>=lastTs){lastTs=ts;lastA=t[1]}
       if(ts<R.s||ts>=R.e||!okS.has(t[1]))continue;
       const o=get(t[1]),day=Math.floor((ts-OFF)/86400);let st=o.d.get(day);if(!st){st=new Set();o.d.set(day,st)}st.add(i);
-      if(!(mass&&massHours().has(t[0]))){let sp=o.dp.get(day);if(!sp){sp=new Set();o.dp.set(day,sp)}sp.add(i)}
+      if(!(mass&&massT(c,t[0]))){let sp=o.dp.get(day);if(!sp){sp=new Set();o.dp.set(day,sp)}sp.add(i)}
     }
     if(c.r&&c.r>=R.s&&c.r<R.e&&lastA>=0&&okS.has(lastA))get(lastA).res.push([Math.floor((c.r-OFF)/86400),resBiz(c),mass?1:0,Math.floor((c.c-OFF)/86400)<IX_P80_DESDE?1:0]);
   });
@@ -3815,14 +3819,14 @@ function ixCalc(B,a,d0,d1,P){
   const am=IX.adh.get(slug);let as=0,an=0,ac=0;
   if(am)am.forEach((v,ds)=>{const di=ixDayIdx(ds);if(di<d0||di>d1||v==null)return;if(IX.nov.get(slug+'|'+ds)==='x')return;as+=v;an++;const a1=ixGoal(a,slug,'a',ds,P.A);ac+=v/a1*100;if(a1!==P.A)nMeta++});
   const adh=an?as/an:null,ca=an?cp(ac/an):null;
-  /* Regla del 31-dic-2026 (solo ese día): si el analista cerró 20 casos o más ese día y esos cierres le SUBEN el P80 de resolution time, no se cuentan (todos los de ese día). Si le bajan el P80, o cerró menos de 20, se cuentan normal. */
+  /* Regla del 31-dic-2026 (solo ese día; los cierres masivos no cuentan para el umbral ni se descartan): si el analista cerró 20 casos o más ese día y esos cierres le SUBEN el P80 de resolution time, no se cuentan (todos los de ese día). Si le bajan el P80, o cerró menos de 20, se cuentan normal. */
   const dX=IX_REGLA_DIA,okR=x=>x[0]>=d0&&x[0]<=d1&&IX.nov.get(slug+'|'+ixDate(x[0]))!=='x';
   let resP=o.res.filter(x=>!x[3]&&okR(x)),exc=0;
-  if(d0<=dX&&dX<=d1&&o.res.filter(x=>x[0]===dX&&okR(x)).length>=IX_REGLA_MIN){
-    const rest=resP.filter(x=>x[0]!==dX);
+  if(d0<=dX&&dX<=d1&&o.res.filter(x=>x[0]===dX&&!x[2]&&okR(x)).length>=IX_REGLA_MIN){
+    const rest=resP.filter(x=>x[0]!==dX||x[2]);
     if(rest.length&&rest.length<resP.length&&pct(resP.map(x=>x[1]),0.8)>pct(rest.map(x=>x[1]),0.8)){exc=resP.length-rest.length;resP=rest}
   }
-  let tS=0,tN=0;o.res.forEach(x=>{if(x[3]||x[0]<d0||x[0]>d1||IX.nov.get(slug+'|'+ixDate(x[0]))==='x')return;if(exc&&x[0]===dX)return;const t1=ixGoal(a,slug,'t',ixDate(x[0]),P.T);tS+=t1;tN++;if(t1!==P.T)nMeta++});
+  let tS=0,tN=0;o.res.forEach(x=>{if(x[3]||x[0]<d0||x[0]>d1||IX.nov.get(slug+'|'+ixDate(x[0]))==='x')return;if(exc&&x[0]===dX&&!x[2])return;const t1=ixGoal(a,slug,'t',ixDate(x[0]),P.T);tS+=t1;tN++;if(t1!==P.T)nMeta++});
   const Teff=tN?tS/tN:P.T;
   const rrP=resP.map(x=>x[1]);
   const p80=rrP.length?pct(rrP,0.8):null,ct=p80==null?null:(p80<=0?P.cap:cp(Teff/p80*100));
